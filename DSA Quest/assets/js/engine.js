@@ -43,9 +43,10 @@
     [/trie/i, 'u-trie'], [/kmp|z-function|rabin|string/i, 'u-str2'], [/linked list|\bll\b/i, 'u-ll3'], [/backtrack|recursion/i, 'u-bt'],
     [/bit/i, 'u-bits'], [/binary search/i, 'u-bs2'], [/sort/i, 'u-sort'], [/array|matrix/i, 'u-arr3'],
   ];
-  // Order that research supports: a lecture that introduces a topic is watched first (worked examples help when
-  // something is new), then its problems are practice. A lecture where Babbar solves a specific problem comes after
-  // you try that problem yourself (trying first, even failing, makes the solution stick).
+  // The order he learns best with, which research on novices backs (van Gog, Kester & Paas 2011): watch an example
+  // first, then solve a similar problem yourself. A lecture that introduces a topic comes first, then practice. A lecture
+  // where Babbar solves a specific problem comes first too; the problem he solves counts as learned from it (and comes
+  // back days later as a re-solve), and right after it comes its twin (data/twins.js): a different problem, same idea.
   const STOP = new Set('lecture problem problems series day part video check the and or of in to a an is not find leetcode coding solving solve using with from for all ll linked list lists array arrays string strings stack stacks queue queues number numbers element elements warm up one given return count based approach'.split(' '));
   const stem = w => (w.length > 4 && w.endsWith('s') ? w.slice(0, -1) : w);
   const words = t => String(t).toLowerCase().replace(/^lecture\s*\d+\s*:\s*/, '').replace(/^[a-z]+\s*-?\s*\d+\.\s*/, '')
@@ -112,8 +113,38 @@
         sec.units.push(unit); idx.units.push(unit); idx.unitById[u.id] = unit;
       });
     });
+    // Twins: right after a lecture where Babbar solves a problem comes a similar problem to solve alone.
+    idx.twinOf = {}; idx.twinFor = {};
+    Object.entries(D.twins || {}).forEach(([solved, twin]) => {
+      const lec = idx.solutionFor['p:' + solved], tref = 'p:' + twin;
+      if (!lec || !P[twin] || idx.twinFor[tref]) return;
+      const lesson = idx.loc[lec].lesson, unit = lesson.unit, was = idx.loc[tref];
+      if (was && was.unit !== unit) return; // only a new problem, or one from the same unit, moves here
+      // A problem the matcher thought a lecture solves, picked as a twin, is practice instead. A lecture left with
+      // nothing to solve was only there for that problem, so it becomes optional.
+      Object.keys(idx.walkOf).forEach(v => {
+        if (!idx.walkOf[v].includes(tref)) return;
+        idx.walkOf[v] = idx.walkOf[v].filter(r => r !== tref);
+        if (idx.walkOf[v].length) return;
+        delete idx.walkOf[v];
+        if (v !== lec) { const it = idx.loc[v].lesson.items.find(i => i.ref === v); if (it) it.optional = true; }
+      });
+      delete idx.solutionFor[tref];
+      unit.lessons.forEach(l => { const k = l.items.findIndex(i => i.ref === tref); if (k >= 0) l.items.splice(k, 1); });
+      const b = unit.boss.indexOf(tref); if (b >= 0) unit.boss.splice(b, 1);
+      let at = lesson.items.findIndex(i => i.ref === lec) + 1;
+      while (at < lesson.items.length && !E.isVideo(lesson.items[at].ref) && idx.solutionFor[lesson.items[at].ref] === lec) at++;
+      lesson.items.splice(at, 0, { ref: tref, optional: false });
+      idx.loc[tref] = { unit, lesson };
+      (idx.twinOf[lec] = idx.twinOf[lec] || []).push(tref); idx.twinFor[tref] = lec;
+      // The twin of an essential lecture is an essential: it's the practice for that lecture.
+      if ((idx.walkOf[lec] || []).some(r => CORE.has(E.idOf(r)))) CORE.add(twin);
+    });
+    idx.twinP = new Set(Object.keys(idx.twinFor).map(r => P[E.idOf(r)]));
     E.idx = idx;
   };
+  // Problems in a unit's challenge list (unseen, hints locked at first). A challenge problem picked as a twin is not one.
+  E.inChallengeSlot = ref => { const l = E.idx.loc[ref]; return !!(l && l.boss); };
 
   // Essentials first: the hand-picked core (data/core.js) is the path; everything else is Extra practice, which comes after.
   // With "Essentials first" off, the whole syllabus is the path again. `all` asks the question for the extra-practice pass.
@@ -130,8 +161,9 @@
     const ref = entry.ref;
     if (E.isVideo(ref)) {
       if (!all && E.isKnown(unit)) return false;
-      const w = E.idx && E.idx.walkOf[ref];
-      return !w || w.some(r => E.isRequired({ ref: r }, unit, all)); // a solution lecture is needed only for a needed problem
+      // A lecture where Babbar solves problems is needed when one of those problems, or its twin, is.
+      const w = ((E.idx && E.idx.walkOf[ref]) || []).concat((E.idx && E.idx.twinOf[ref]) || []);
+      return !w.length || w.some(r => E.isRequired({ ref: r }, unit, all));
     }
     return needed(ref, unit, all);
   };
@@ -172,7 +204,7 @@
   E.currentUnit = () => E.idx.units.find(u => !E.unitProgress(u).complete) || E.idx.units[E.idx.units.length - 1];
   // The big picture: essentials done, and the course as sections with where you are.
   const knownId = id => { const l = E.idx.loc['p:' + id]; return !!l && E.isKnown(l.unit); };
-  E.coreCount = () => { const ids = (D.core || []).filter(id => P[id] && !knownId(id)); return { done: ids.filter(id => E.isDone('p:' + id)).length, total: ids.length }; };
+  E.coreCount = () => { const ids = [...CORE].filter(id => P[id] && E.idx.loc['p:' + id] && !knownId(id)); return { done: ids.filter(id => E.isDone('p:' + id)).length, total: ids.length }; };
   E.extraLeft = () => Object.keys(P).filter(id => E.idx.loc['p:' + id] && (!CORE.has(id) || knownId(id)) && !E.isDone('p:' + id)).length;
   E.courseMap = () => {
     const cur = E.currentUnit();
@@ -193,7 +225,8 @@
     fuzzy: { label: 'Partly', sub: 'Some of it, not all', rank: 3, tone: 'warn' },
     forgot: { label: "I didn't remember", sub: 'Blank, or the wrong idea', rank: 1, tone: 'bad' },
   };
-  E.outcomeMeta = o => E.OUTCOMES[o] || E.RECALL[o] || (o === 'imported' ? { label: 'Done on the old tracker', rank: 4, tone: 'muted' } : null);
+  const TAUGHT = { label: "Learned from Babbar's lecture", rank: 2, tone: 'muted' };
+  E.outcomeMeta = o => E.OUTCOMES[o] || E.RECALL[o] || (o === 'imported' ? { label: 'Done on the old tracker', rank: 4, tone: 'muted' } : o === 'taught' ? TAUGHT : null);
 
   // Memory still fades with real time, so a solved problem comes back after a number of days that depends on how it went.
   const fuzz = (ref, iv) => (iv > 7 ? Math.round(iv * (0.9 + (U.hash(ref + iv) % 21) / 100)) : iv);
@@ -210,6 +243,7 @@
         case 'struggle': iv = first ? 3 : Math.max(3, Math.round(Math.max(prev, 2) * 1.5)); next = 'resolve'; break;
         case 'brute': iv = 3; next = 'resolve'; break;
         case 'hint': iv = 2; next = 'resolve'; break;
+        case 'taught': iv = 3; next = 'resolve'; break; // watched Babbar solve it: rebuild it from memory a few days later
         default: iv = 1; next = 'resolve';
       }
     }
@@ -232,6 +266,7 @@
 
     if (step.mode === 'watch' || step.mode === 'read') {
       it.status = 'done'; it.doneAt = Date.now();
+      if (step.mode === 'watch') teach(ref);
     } else {
       const meta = E.outcomeMeta(outcome);
       const first = step.mode === 'solve';
@@ -246,7 +281,6 @@
         }
       }
       if (first) { it.status = 'done'; it.doneAt = Date.now(); it.firstOutcome = outcome; if (m) it.firstMins = m; }
-      if (first && E.idx.loc[ref]) settleLecture(E.idx.solutionFor[ref], E.idx.loc[ref].unit); // its solution lecture is now watched
       it.outcome = outcome;
       if (m) it.bestMins = it.bestMins ? Math.min(it.bestMins, m) : m;
       it.attempts = (it.attempts || []).concat([{ d: U.today(), kind: first ? 'first' : step.mode, outcome, mins: m }]);
@@ -287,6 +321,8 @@
     ['status', 'doneAt', 'outcome', 'firstOutcome', 'next', 'interval', 'mode', 'locked', 'aim', 'parts'].forEach(k => delete it[k]);
     it.attempts = [];
     st().log = (st().log || []).filter(x => x.ref !== ref);
+    // Unwatching a lecture also takes back the problems that counted as learned from it (and nothing else).
+    if (E.isVideo(ref)) E.taughtIn(ref).forEach(r => { const p = S.peek(r); if (p && p.outcome === 'taught' && (p.attempts || []).length <= 1) E.undo(r); });
     E.version++;
   };
 
@@ -300,27 +336,29 @@
   };
   const againStep = (ref, it) => ({ id: 'again:' + ref, ref, kind: 'again', mode: it.mode === 'recall' ? 'recall' : 'resolve', aim: it.aim || null });
 
-  // A lecture that solves specific problems is "embedded": its problems carry it as their solution, so it never
-  // needs a row of its own and counts as watched once those problems are done.
-  const solvedOnScreen = (v, unit, all = false) => (E.idx.walkOf[v] || []).filter(r => E.isRequired({ ref: r }, unit, all));
-  E.isEmbedded = (v, unit, all = false) => solvedOnScreen(v, unit, all).length > 0;
-  E.solutionOf = (ref, all = false) => { const v = E.idx.solutionFor[ref], loc = E.idx.loc[ref]; return v && loc && E.isEmbedded(v, loc.unit, all) ? v : null; };
-  // Watched once the problems it solves are done: the essential ones, or (for a lecture of extra problems) all of them.
-  const settleLecture = (v, unit) => {
-    if (!v || E.isDone(v) || !E.idx.walkOf[v]) return;
-    const core = solvedOnScreen(v, unit), list = core.length ? core : solvedOnScreen(v, unit, true);
-    if (!list.length || !list.every(E.isDone)) return;
-    const it = S.item(v); it.status = 'done'; it.doneAt = Date.now(); it.viaProblems = true;
-  };
-  // Items of a lesson in learning order: problems a lecture solves come before it, practice problems after it.
+  // A lecture where Babbar solves problems: what it solves, the lecture a problem was taught in, and a twin's example.
+  E.taughtIn = v => E.idx.walkOf[v] || [];
+  E.taughtBy = ref => E.idx.solutionFor[ref] || null;
+  E.twinOf = ref => E.idx.twinFor[ref] || null;
+  // Watching it counts the problems it solves as learned from it. They come back a few days later as a re-solve.
+  const teach = v => E.taughtIn(v).forEach(r => {
+    if (E.isDone(r)) return;
+    const it = S.item(r); it.status = 'done'; it.doneAt = Date.now(); it.outcome = it.firstOutcome = 'taught';
+    it.attempts = (it.attempts || []).concat([{ d: U.today(), kind: 'first', outcome: 'taught', mins: 0 }]);
+    schedule(r, it, 'taught', 'solve');
+  });
+  // Items of a lesson in learning order: the lecture, the problems it solves (learned from it), its twin, other practice.
   E.orderedItems = lesson => {
     const items = lesson.items, out = [];
     for (let i = 0; i < items.length;) {
       const it = items[i];
-      if (E.isVideo(it.ref) && E.idx.walkOf[it.ref]) {
-        const tried = [], practice = []; let j = i + 1;
-        for (; j < items.length && !E.isVideo(items[j].ref); j++) (E.idx.solutionFor[items[j].ref] === it.ref ? tried : practice).push(items[j]);
-        out.push(...tried, it, ...practice); i = j;
+      if (E.isVideo(it.ref) && (E.idx.walkOf[it.ref] || E.idx.twinOf[it.ref])) {
+        const taught = [], twins = [], practice = []; let j = i + 1;
+        for (; j < items.length && !E.isVideo(items[j].ref); j++) {
+          const r = items[j].ref;
+          (E.idx.solutionFor[r] === it.ref ? taught : E.idx.twinFor[r] === it.ref ? twins : practice).push(items[j]);
+        }
+        out.push(it, ...taught, ...twins, ...practice); i = j;
       } else { out.push(it); i++; }
     }
     return out;
@@ -333,9 +371,11 @@
     E.idx.units.forEach(u => {
       u.lessons.forEach(l => E.orderedItems(l).forEach(i => {
         if (!E.isRequired(i, u, all) || E.isDone(i.ref)) return;
-        if (E.isVideo(i.ref) && E.isEmbedded(i.ref, u, all)) return;
+        // A problem Babbar solves in a lecture still to watch is done by watching it, not a step of its own.
+        const by = !E.isVideo(i.ref) && E.taughtBy(i.ref);
+        if (by && !E.isDone(by) && E.isRequired({ ref: by }, u, all)) return;
         const step = { id: 'new:' + i.ref, ref: i.ref, kind: 'new', mode: E.isVideo(i.ref) ? 'watch' : P[E.idOf(i.ref)].d === 'T' ? 'read' : 'solve' };
-        const sol = !E.isVideo(i.ref) && E.solutionOf(i.ref, all); if (sol) step.solution = sol;
+        if (E.twinOf(i.ref)) step.twin = E.twinOf(i.ref);
         if (all) step.extra = true;
         out.push(step);
       }));
@@ -449,10 +489,10 @@
   E.timerSeconds = ref => { const t = st().timer; if (!t || (ref && t.ref !== ref)) return 0; return (t.acc + (t.running ? Date.now() - t.start : 0)) / 1000; };
   E.timerStop = ref => { const sec = E.timerSeconds(ref); if (!ref || (st().timer && st().timer.ref === ref)) st().timer = null; return Math.round(sec / 60); };
 
-  // On start: a solution lecture whose problems were all done earlier (or imported) counts as watched.
+  // On start: a lecture already watched counts the problems it solves as learned from it.
   E.reconcile = () => {
     st().lastSeen = U.today();
-    Object.keys(E.idx.walkOf).forEach(v => { const loc = E.idx.loc[v]; if (loc) settleLecture(v, loc.unit); });
+    Object.keys(E.idx.walkOf).forEach(v => { if (E.isDone(v)) teach(v); });
   };
 
   DQ.engine = E;

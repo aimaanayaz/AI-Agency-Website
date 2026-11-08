@@ -62,7 +62,7 @@
     const m = E.outcomeMeta(o);
     return `<span class="dot tone-${m ? m.tone : 'muted'}" aria-hidden="true">${U.icon('check', 12)}</span>`;
   };
-  ui.srcLabel = p => (p.src === 'boss' ? 'Unit challenge' : p.src === 'babbar' ? "From Babbar's lecture" : p.src === 'bonus' ? 'Warm-up' : '');
+  ui.srcLabel = p => (p.src === 'boss' && !E.idx.twinP.has(p) ? 'Unit challenge' : p.src === 'babbar' ? "From Babbar's lecture" : p.src === 'bonus' ? 'Warm-up' : '');
   const linkBtn = (label, url, icon = 'arrow-square-out') => `<a class="btn btn-quiet" href="${url}" target="_blank" rel="noopener">${U.icon(icon, 16)}<span>${label}</span></a>`;
 
   // ───────────────────────── The item panel (session step or browse)
@@ -77,26 +77,26 @@
   // The step as numbered actions, in the same order as the controls under them, so it is always clear what to do.
   const todoList = (items, note) => `${note ? `<p class="instruction">${U.esc(note)}</p>` : ''}<ol class="todo">${items.map(t => `<li>${U.esc(t)}</li>`).join('')}</ol>`;
   function todo(ref, mode, it, step) {
-    const p = E.problem(E.idOf(ref)) || {}, sol = (step && step.solution) || (mode === 'solve' ? E.solutionOf(ref) : null);
+    const p = E.problem(E.idOf(ref)) || {}, ex = mode === 'solve' ? E.twinOf(ref) : null;
     const where = E.practiceLink(p).label;
     const last = (it.attempts || []).slice(-1)[0];
     const lastTxt = last ? `Last time: ${(E.outcomeMeta(last.outcome) || {}).label || 'Done'}${last.mins ? ', ' + last.mins + ' min' : ''}.` : '';
     if (mode === 'recall') return todoList(['Without opening it, say how you would solve it: the pattern, the key idea and the time complexity.', 'Tap "Show my note" and compare.', 'Pick how much came back.'], `${E.lastSeenText(it)}.`);
     if (mode === 'resolve') return todoList([`Open it on ${where} and solve it again from scratch, without looking at old code.${it.aim === 'optimal' ? ' Aim for the optimal approach this time.' : ''}`, 'Write the key idea if it changed.', 'Pick how it went.'], `${E.lastSeenText(it)}. ${lastTxt}`.trim());
     if (mode === 'read') return todoList(['Read about it.', 'Write the one idea to remember in Key idea.', 'Press Done.']);
-    if (p.src === 'boss' || (step && step.challenge)) return todoList([`Open it on ${where} and solve it on your own. Hints open after 25 minutes on the timer.`, 'Write the key idea in one line.', 'Pick how it went.'], "An unseen problem, to check you really own this unit.");
-    if (sol) return todoList([`Open it on ${where} and try it on your own. The timer starts by itself.`, `Done or stuck? Watch the solution: ${ui.lectureName(sol)}.`, 'Write the key idea in one line.', 'Pick how it went.']);
+    if (E.inChallengeSlot(ref) || (step && step.challenge)) return todoList([`Open it on ${where} and solve it on your own. Hints open after 25 minutes on the timer.`, 'Write the key idea in one line.', 'Pick how it went.'], "An unseen problem, to check you really own this unit.");
+    if (ex) return todoList([`Open it on ${where} and solve it on your own. It uses the same idea as ${E.taughtIn(ex).map(r => E.title(r)).join(' and ') || ui.lectureName(ex)}.`, `Stuck? Rewatch the part of ${ui.lectureName(ex)} you need, then come back to it.`, 'Write the key idea in one line.', 'Pick how it went.'], 'Your turn: a different problem, the same idea as the lecture you just watched.');
     return todoList([`Open it on ${where} and solve it on your own. The timer starts by itself.`, 'Stuck for a while? Open "Stuck? Hints and solutions".', 'Write the key idea in one line.', 'Pick how it went.']);
   }
 
   // "Lecture 60" for Babbar, the video title for Striver.
   ui.lectureName = vref => { const v = E.video(E.idOf(vref)) || {}; return v.lec ? `Babbar's Lecture ${v.lec}` : `Striver's video "${String(v.t || '').replace(/^[A-Za-z]+\s*-?\s*\d+\.\s*/, '')}"`; };
-  // The lecture that solves this problem, offered after the attempt (trying first makes the solution stick).
-  function solutionCard(vref) {
+  // The lecture a problem connects to: for a twin, the example it is like; for a problem Babbar solves, where he does.
+  function solutionCard(vref, twin) {
     const id = E.idOf(vref), v = E.video(id) || {};
     return `<a class="solution" href="${U.ytUrl(id)}" target="_blank" rel="noopener">
       <span class="node-thumb"><img src="https://i.ytimg.com/vi/${id}/mqdefault.jpg" alt="" loading="lazy"></span>
-      <span class="solution-text"><b>The solution: ${U.esc(ui.lectureName(vref))}</b><span>${U.esc(String(v.t || '').replace(/^Lecture \d+:\s*/, '').replace(/\s*·.*$/, ''))}${v.dur ? `, <span class="num">${Math.round(v.dur / 60)}</span> min` : ''}. Watch it after you try.</span></span>
+      <span class="solution-text"><b>${twin ? 'The example: ' : 'Babbar solves it in '}${U.esc(ui.lectureName(vref))}</b><span>${U.esc(String(v.t || '').replace(/^Lecture \d+:\s*/, '').replace(/\s*·.*$/, ''))}${v.dur ? `, <span class="num">${Math.round(v.dur / 60)}</span> min` : ''}.${twin ? ' Stuck? Rewatch the part you need, then come back.' : ''}</span></span>
       ${U.icon('arrow-square-out', 16)}</a>`;
   }
 
@@ -110,7 +110,7 @@
 
   function helpBlock(ref, p, mode) {
     const it = S.peek(ref) || {};
-    if (p.src === 'boss' && mode === 'solve' && !it.hintUnlocked && lockLeft(ref) > 0) return hintLock(ref);
+    if (E.inChallengeSlot(ref) && mode === 'solve' && !it.hintUnlocked && lockLeft(ref) > 0) return hintLock(ref);
     const lec = E.idx.lectureFor[E.idOf(ref)], lecV = lec && E.video(lec);
     const pats = p.pt.map(k => D.patterns[k]).filter(Boolean);
     return `<div class="t-acc acc" data-open="false">
@@ -159,7 +159,7 @@
         <header class="panel-head"><h2>${U.esc(v.t)}</h2>
           <div class="meta">${v.src === 'babbar' ? '<span class="chip">Babbar, Java</span>' : '<span class="chip">Striver</span>'}${v.dur ? `<span class="muted"><span class="num">${Math.round(v.dur / 60)}</span> min</span>` : ''}</div></header>
         <a class="video" href="${U.ytUrl(id)}" target="_blank" rel="noopener" data-act="start-timer" data-ref="${ref}"><img src="https://i.ytimg.com/vi/${id}/hqdefault.jpg" alt="" loading="lazy"><span class="video-play">${U.icon('play', 22)}</span></a>
-        ${E.idx.walkOf[ref] ? todoList(['Try the problems it solves first (they come just before it on your path).', 'Then watch how it is solved and compare with your attempt.', 'Press "Mark as watched".'], 'This lecture is the solution to a few problems.')
+        ${E.taughtIn(ref).length ? todoList([`Watch Babbar solve ${E.taughtIn(ref).map(r => E.title(r)).join(' and ')}, and code along.`, `Press "Mark as watched". ${E.taughtIn(ref).length > 1 ? 'They count' : 'It counts'} as learned and come${E.taughtIn(ref).length > 1 ? '' : 's'} back in a few days to solve from memory.`, E.idx.twinOf[ref] ? `Then solve ${E.title(E.idx.twinOf[ref][0])} on your own: the same idea, a different problem.` : 'Then practise the problems after it on your own.'], 'Babbar solves a problem here. Watch first, then you solve a similar one yourself.')
           : todoList(['Watch it at your own speed and code along.', 'Write the one idea to remember in Key idea.', 'Press "Mark as watched". Finishing it over a few sittings is fine.'], 'This lecture introduces the idea, so it comes before the problems.')}
         ${chapters.length ? `<div class="chapters">${chapters.map(([t, l]) => `<a href="${U.ytUrl(id, t)}" target="_blank" rel="noopener"><span class="num">${U.fmtClock(t)}</span>${U.esc(l)}</a>`).join('')}</div>` : ''}
         ${notesBlock(ref, 'watch', it)}
@@ -194,7 +194,7 @@
       ${mode !== 'recall' ? `<div class="panel-actions">
         ${p.d === 'T' ? `<a class="btn btn-primary" href="${p.gfg || U.google(p.t + ' java explained')}" target="_blank" rel="noopener">${U.icon('book-open', 16)}<span>Read about it</span></a>` :`<a class="btn btn-primary" href="${link.url}" target="_blank" rel="noopener" data-act="start-timer" data-ref="${ref}">${U.icon('arrow-square-out', 16)}<span>Open on ${link.label}</span></a>${timer}`}
       </div>` : ''}
-      ${mode === 'solve' && ((step && step.solution) || E.solutionOf(ref)) ? solutionCard((step && step.solution) || E.solutionOf(ref)) : ''}
+      ${mode === 'solve' && E.twinOf(ref) ? solutionCard(E.twinOf(ref), true) : mode !== 'recall' && E.taughtBy(ref) ? solutionCard(E.taughtBy(ref)) : ''}
       ${p.d !== 'T' && !(mode === 'recall' && !ui._revealed[ref]) ? helpBlock(ref, p, mode) : ''}
       ${notesBlock(ref, mode, it)}
       ${outcome}

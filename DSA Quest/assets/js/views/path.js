@@ -8,8 +8,8 @@
     const ref = entry.ref, it = S.peek(ref) || {}, done = E.isDone(ref);
     const req = entry.challenge || E.isRequired(entry, unit);
     let meta;
-    if (E.isVideo(ref)) { const v = E.video(E.idOf(ref)) || { dur: 0 }; meta = `Lecture, ${Math.round(v.dur / 60)} min${E.isEmbedded(ref, unit) ? ', the solution to the problems above' : ''}`; }
-    else { const p = E.problem(E.idOf(ref)); meta = p.d === 'T' ? 'Concept' : `${E.showDiff(ref) ? { E: 'Easy', M: 'Medium', H: 'Hard' }[p.d] : 'Problem'}${E.isBlind75(p) ? ', Blind 75' : ''}${entry.challenge ? ', unit challenge' : ''}${ui.srcLabel(p) ? ', ' + ui.srcLabel(p).replace(/^\w/, c => c.toLowerCase()) : ''}`; }
+    if (E.isVideo(ref)) { const v = E.video(E.idOf(ref)) || { dur: 0 }; const solves = E.taughtIn(ref).map(r => E.title(r)).join(' and '); meta = `Lecture, ${Math.round(v.dur / 60)} min${solves ? ', Babbar solves ' + solves : ''}`; }
+    else { const p = E.problem(E.idOf(ref)); meta = p.d === 'T' ? 'Concept' : `${E.showDiff(ref) ? { E: 'Easy', M: 'Medium', H: 'Hard' }[p.d] : 'Problem'}${E.isBlind75(p) ? ', Blind 75' : ''}${entry.challenge ? ', unit challenge' : ''}${E.taughtBy(ref) ? ', learned from the lecture above' : ''}${E.twinOf(ref) ? ', your turn: same idea as the lecture above' : ''}${ui.srcLabel(p) ? ', ' + ui.srcLabel(p).replace(/^\w/, c => c.toLowerCase()) : ''}`; }
     const o = it.outcome && E.outcomeMeta(it.outcome);
     return `<li><button class="prow ${done ? 'is-done' : ''} ${req ? '' : 'is-optional'}" data-act="open" data-ref="${ref}">
       ${ui.dot(it.outcome, done)}

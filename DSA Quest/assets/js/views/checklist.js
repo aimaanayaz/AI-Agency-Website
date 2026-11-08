@@ -16,10 +16,11 @@
   const urlOf = ref => { if (E.isVideo(ref)) return U.ytUrl(E.idOf(ref)); const p = E.problem(E.idOf(ref)); return p.lc ? U.lcUrl(p.lc) : p.gfg || ''; };
 
   function metaOf(ref, unit, challenge) {
-    if (E.isVideo(ref)) { const v = E.video(E.idOf(ref)) || { dur: 0 }; return `Lecture, ${Math.round(v.dur / 60)} min${unit && E.isEmbedded(ref, unit) ? ', solves the problem above' : ''}`; }
+    if (E.isVideo(ref)) { const v = E.video(E.idOf(ref)) || { dur: 0 }; const solves = E.taughtIn(ref).map(r => E.title(r)).join(' and '); return `Lecture, ${Math.round(v.dur / 60)} min${solves ? ', Babbar solves ' + solves : ''}`; }
     const p = E.problem(E.idOf(ref));
     if (p.d === 'T') return 'Concept';
-    return [E.showDiff(ref) ? DIFF[p.d] : '', E.isBlind75(p) ? 'Blind 75' : '', challenge ? 'Unit challenge' : ''].filter(Boolean).join(', ');
+    const like = E.twinOf(ref) ? E.taughtIn(E.twinOf(ref)).map(r => E.title(r)).join(' and ') : '';
+    return [E.showDiff(ref) ? DIFF[p.d] : '', E.isBlind75(p) ? 'Blind 75' : '', challenge ? 'Unit challenge' : '', like ? `your turn, same idea as ${like}` : ''].filter(Boolean).join(', ');
   }
 
   function how(ref, again) {
@@ -29,8 +30,8 @@
 
   function row(ref, unit, o = {}) {
     const done = o.again ? false : E.isDone(ref), url = urlOf(ref), title = U.esc(E.title(ref));
-    const sol = !E.isVideo(ref) && E.idx.solutionFor[ref], solV = sol && (E.video(E.idOf(sol)) || { dur: 0 });
-    const solLink = sol ? `<span class="ck-sol-line"><a class="ck-sol" href="${U.ytUrl(E.idOf(sol))}" target="_blank" rel="noopener">${U.icon('youtube-logo', 14)}<span>${done ? 'Compare with Babbar' : 'Stuck? Babbar solves it'}, ${Math.round(solV.dur / 60)} min</span></a></span>` : '';
+    const ex = !E.isVideo(ref) && E.twinOf(ref);
+    const solLink = ex && !done ? `<span class="ck-sol-line"><a class="ck-sol" href="${U.ytUrl(E.idOf(ex))}" target="_blank" rel="noopener">${U.icon('youtube-logo', 14)}<span>Stuck? Rewatch ${U.esc(ui.lectureName(ex))}</span></a></span>` : '';
     const label = o.again ? `Revised ${title}` : done ? `Untick ${title}` : `Tick ${title}`;
     return `<li class="ck-row ${done ? 'is-done' : ''}">
       <button class="ck-tick" data-act="ck-tick" data-ref="${ref}" ${o.again ? 'data-again="1"' : ''} aria-pressed="${done}" aria-label="${label}"><span class="ck-box">${U.icon('check', 13)}</span></button>
@@ -43,9 +44,9 @@
   // A topic's main list is its essentials (and the unit challenge); everything else waits under "More practice".
   function lists(u) {
     const main = [], extra = [], ch = E.challengeOf(u), core = E.coreBosses(u);
-    // A lecture where Babbar solves a problem is not a row of its own: it is a link on that problem, for when you're
-    // stuck or want to compare, and it counts as watched once the problem is ticked.
-    u.lessons.forEach(l => E.orderedItems(l).forEach(i => { if (!i.optional && !E.idx.walkOf[i.ref]) (E.isRequired(i, u) ? main : extra).push(i.ref); }));
+    // A problem Babbar solves in a lecture is not a row of its own: ticking the lecture counts it as learned (it comes
+    // back later to solve from memory). The row after the lecture is its twin, to solve on your own.
+    u.lessons.forEach(l => E.orderedItems(l).forEach(i => { if (!i.optional && !E.taughtBy(i.ref)) (E.isRequired(i, u) ? main : extra).push(i.ref); }));
     u.boss.forEach(b => (b === ch || core.includes(b) ? main : extra).push(b));
     return E.isKnown(u) ? { main: extra, extra: [], ch } : { main, extra, ch };
   }

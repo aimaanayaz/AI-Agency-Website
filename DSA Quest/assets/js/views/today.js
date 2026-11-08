@@ -6,21 +6,22 @@
   let lastBar = null; // { unit, pct } so the unit bar can grow from where it was
 
   // What kind of step this is, said plainly, so the line reads at a glance.
-  const kindOf = s => (s.kind === 'again' ? 'Revisit' : s.mode === 'watch' ? 'Watch' : s.mode === 'read' ? 'Read' : s.challenge ? 'Challenge' : s.solution ? 'Try first' : 'Practice');
+  const kindOf = s => (s.kind === 'again' ? 'Revisit' : s.mode === 'watch' ? 'Watch' : s.mode === 'read' ? 'Read' : s.challenge ? 'Challenge' : s.twin ? 'Your turn' : 'Practice');
   function stepMeta(s) {
     const it = S.peek(s.ref) || {};
     const tag = `<span class="kind">${kindOf(s)}</span>`;
     const extra = s.extra ? ', extra practice' : '';
     if (s.mode === 'watch') {
       const v = E.video(E.idOf(s.ref)) || {};
-      return `${tag}${v.src === 'babbar' ? 'Babbar lecture' : 'Striver lecture'}${v.dur ? `, <span class="num">${Math.round(v.dur / 60)}</span> min` : ''}${extra}`;
+      const solves = E.taughtIn(s.ref).map(r => E.title(r)).join(' and ');
+      return `${tag}${v.src === 'babbar' ? 'Babbar lecture' : 'Striver lecture'}${v.dur ? `, <span class="num">${Math.round(v.dur / 60)}</span> min` : ''}${solves ? `, solves ${U.esc(solves)}` : ''}${extra}`;
     }
     const p = E.problem(E.idOf(s.ref)); if (!p) return '';
     if (s.kind === 'again') return `${tag}${U.esc(E.lastSeenText(it))}, ${s.mode === 'recall' ? 'say how you would solve it' : 'solve it again'}`;
     if (s.mode === 'read') return `${tag}Short concept${extra}`;
     const diff = E.showDiff(s.ref) ? DIFF[p.d] || '' : 'Problem';
-    const sol = s.solution ? `, then ${(E.video(E.idOf(s.solution)) || {}).lec ? "Babbar's" : "Striver's"} solution` : '';
-    return `${tag}${diff}${E.isBlind75(p) ? ', Blind 75' : ''}${s.challenge ? ', unseen, for this unit' : ''}${sol}${extra}`;
+    const like = s.twin ? E.taughtIn(s.twin).map(r => E.title(r)).join(' and ') : '';
+    return `${tag}${diff}${E.isBlind75(p) ? ', Blind 75' : ''}${s.challenge ? ', unseen, for this unit' : ''}${like ? `, same idea as ${U.esc(like)}` : ''}${extra}`;
   }
 
   // The whole course at a glance: essentials done, one segment per section, and where you are.
@@ -37,7 +38,7 @@
     </section>`;
   }
 
-  const thumb = (s, big) => { const vid = s.mode === 'watch' ? E.idOf(s.ref) : s.solution ? E.idOf(s.solution) : null; return vid ? `<span class="node-thumb${big ? ' is-big' : ''}${s.solution ? ' is-solution' : ''}"><img src="https://i.ytimg.com/vi/${vid}/mqdefault.jpg" alt="" loading="lazy"></span>` : ''; };
+  const thumb = (s, big) => { const vid = s.mode === 'watch' ? E.idOf(s.ref) : null; return vid ? `<span class="node-thumb${big ? ' is-big' : ''}"><img src="https://i.ytimg.com/vi/${vid}/mqdefault.jpg" alt="" loading="lazy"></span>` : ''; };
 
   function nodeDot(kind, s) {
     if (kind === 'now') return '<span class="node-dot is-now" aria-hidden="true"></span>';
