@@ -29,10 +29,12 @@
 
   function row(ref, unit, o = {}) {
     const done = o.again ? false : E.isDone(ref), url = urlOf(ref), title = U.esc(E.title(ref));
+    const sol = !E.isVideo(ref) && E.idx.solutionFor[ref], solV = sol && (E.video(E.idOf(sol)) || { dur: 0 });
+    const solLink = sol ? `<span class="ck-sol-line"><a class="ck-sol" href="${U.ytUrl(E.idOf(sol))}" target="_blank" rel="noopener">${U.icon('youtube-logo', 14)}<span>${done ? 'Compare with Babbar' : 'Stuck? Babbar solves it'}, ${Math.round(solV.dur / 60)} min</span></a></span>` : '';
     const label = o.again ? `Revised ${title}` : done ? `Untick ${title}` : `Tick ${title}`;
     return `<li class="ck-row ${done ? 'is-done' : ''}">
       <button class="ck-tick" data-act="ck-tick" data-ref="${ref}" ${o.again ? 'data-again="1"' : ''} aria-pressed="${done}" aria-label="${label}"><span class="ck-box">${U.icon('check', 13)}</span></button>
-      <span class="ck-main">${url ? `<a class="ck-title" href="${url}" target="_blank" rel="noopener">${title}</a>` : `<span class="ck-title">${title}</span>`}<span class="ck-meta">${U.esc(o.meta || metaOf(ref, unit, o.challenge))}</span></span>
+      <span class="ck-main">${url ? `<a class="ck-title" href="${url}" target="_blank" rel="noopener">${title}</a>` : `<span class="ck-title">${title}</span>`}<span class="ck-meta">${U.esc(o.meta || metaOf(ref, unit, o.challenge))}</span>${o.again ? '' : solLink}</span>
       <button class="ck-notes" data-act="open" data-ref="${ref}" aria-label="Notes and hints for ${title}">${U.icon('note-pencil', 16)}</button>
       ${ticked === ref && !E.isVideo(ref) && !isTheory(ref) && (o.again || done) ? how(ref, o.again) : ''}
     </li>`;
@@ -41,7 +43,9 @@
   // A topic's main list is its essentials (and the unit challenge); everything else waits under "More practice".
   function lists(u) {
     const main = [], extra = [], ch = E.challengeOf(u), core = E.coreBosses(u);
-    u.lessons.forEach(l => E.orderedItems(l).forEach(i => { if (!i.optional) (E.isRequired(i, u) ? main : extra).push(i.ref); }));
+    // A lecture where Babbar solves a problem is not a row of its own: it is a link on that problem, for when you're
+    // stuck or want to compare, and it counts as watched once the problem is ticked.
+    u.lessons.forEach(l => E.orderedItems(l).forEach(i => { if (!i.optional && !E.idx.walkOf[i.ref]) (E.isRequired(i, u) ? main : extra).push(i.ref); }));
     u.boss.forEach(b => (b === ch || core.includes(b) ? main : extra).push(b));
     return E.isKnown(u) ? { main: extra, extra: [], ch } : { main, extra, ch };
   }

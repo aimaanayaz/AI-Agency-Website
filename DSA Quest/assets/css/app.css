@@ -1089,3 +1089,10 @@ a.ck-title:hover { text-decoration: underline; text-decoration-color: var(--line
   .ck-meta { margin-left: 0; white-space: normal; }
 }
 @media (prefers-reduced-motion: reduce) { .ck-how { animation: none; } .ck-box { transition: none; } }
+/* A problem's solution lecture: a quiet link on its own line, never a row to tick. */
+.ck-main { flex-wrap: wrap; row-gap: 3px; }
+.ck-sol-line { flex-basis: 100%; }
+.ck-sol { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--text-3); text-decoration: none; }
+.ck-sol:hover { color: var(--accent-text); }
+.ck-sol .ico { flex: none; }
+@media (max-width: 900px) { .ck-sol-line { flex-basis: auto; } }
