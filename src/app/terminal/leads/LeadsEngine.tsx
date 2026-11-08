@@ -1,16 +1,16 @@
 "use client";
 
 import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
-import { FiDownload, FiFileText, FiRefreshCw, FiSearch, FiShuffle, FiSliders, FiZap } from "react-icons/fi";
+import { FiDownload, FiFileText, FiSearch, FiShuffle } from "react-icons/fi";
 import { CITY_POOL, LEAD_STATUSES, NICHE_POOL, statusInfo } from "@/lib/terminal/modules";
 import type { Lead, LeadSummary } from "@/lib/terminal/types";
 import { RunTimeline } from "../_components/RunTimeline";
 import { useJob } from "../_components/useJob";
-import { Rating, SkeletonRows, api, initials, shortDate, useToast } from "../_components/ui";
+import { SkeletonRows, api, initials, shortDate, useToast } from "../_components/ui";
 import { LeadDrawer } from "./LeadDrawer";
 
-// zaid.agency/terminal/leads — find new leads and work through them on the phone.
-// Runs go to the "Z Terminal — Leads Engine" workflow in n8n (terminal/docs/leads-engine.md).
+// zaid.agency/terminal/leads: one row to find leads, then the list to call through.
+// Runs go to the "Z Terminal - Leads Engine" workflow in n8n (terminal/docs/leads-engine.md).
 
 const COUNTS = [5, 10, 20, 40, 60];
 const FORM_KEY = "zt-leads-form";
@@ -33,15 +33,6 @@ type ListResponse = {
 
 const pick = (a: string[]) => a[Math.floor(Math.random() * a.length)];
 
-function filterSummary(f: Filters) {
-  const parts: string[] = [];
-  if (f.minStars > 0 || f.maxStars < 5) parts.push(`${f.minStars} to ${f.maxStars} stars`);
-  if (f.minReviews > 0) parts.push(`${f.minReviews}+ reviews`);
-  if (f.website !== "any") parts.push(f.website === "yes" ? "has website" : "no website");
-  if (!f.scrape) parts.push("phones not checked");
-  return parts.length ? parts.join(" · ") : "Any rating · any website · phones checked";
-}
-
 export function LeadsEngine({
   initialStatus,
   initialBatch,
@@ -54,7 +45,7 @@ export function LeadsEngine({
   focusRun?: boolean;
 }) {
   const toast = useToast();
-  const runRef = useRef<HTMLElement>(null);
+  const nicheRef = useRef<HTMLInputElement>(null);
 
   // ── the search form (remembered on this device)
   const [form, setForm] = useState<Form>(DEFAULT_FORM);
@@ -79,13 +70,13 @@ export function LeadsEngine({
     });
   const setFilter = (p: Partial<Filters>) => setF({ filters: { ...form.filters, ...p } });
 
-  // ── the database
+  // ── the list
   const [status, setStatus] = useState(initialStatus || "");
   const [batch, setBatch] = useState(initialBatch || "");
   const [q, setQ] = useState("");
   const [qDebounced, setQDebounced] = useState("");
   const [data, setData] = useState<ListResponse | null>(null);
-  const [selected, setSelected] = useState<string | null>(initialLead ?? null); // ?lead=<id> from the hub opens it straight away
+  const [selected, setSelected] = useState<string | null>(initialLead ?? null); // ?lead=<id> from the overview opens it
 
   useEffect(() => {
     const t = setTimeout(() => setQDebounced(q), 220);
@@ -109,7 +100,7 @@ export function LeadsEngine({
   }, [load]);
 
   useEffect(() => {
-    if (focusRun) runRef.current?.scrollIntoView({ block: "start" });
+    if (focusRun) nicheRef.current?.focus();
   }, [focusRun]);
 
   const { job, running, starting, start, clear } = useJob("leads", (r) => {
@@ -129,114 +120,103 @@ export function LeadsEngine({
 
   const changed = useCallback(
     (l: Lead) => {
-      // update the row in place, then refresh counts quietly
-      setData((d) => (d ? { ...d, leads: d.leads.map((x) => (x.id === l.id ? { ...x, status: l.status, followUp: l.followUp, noteCount: l.notes.length, statusChangedAt: l.statusChangedAt } : x)) } : d));
-      load();
+      setData((d) =>
+        d ? { ...d, leads: d.leads.map((x) => (x.id === l.id ? { ...x, status: l.status, followUp: l.followUp, noteCount: l.notes.length, statusChangedAt: l.statusChangedAt } : x)) } : d,
+      );
+      load(); // refresh counts quietly
     },
     [load],
   );
 
   const exportHref = `/terminal/api/leads/export${batch ? `?batch=${encodeURIComponent(batch)}` : ""}`;
+  const c = data?.counts ?? {};
 
   return (
     <main className="zt-page">
-      <header className="zt-page-head">
-        <h1 className="zt-h1">Leads Engine</h1>
-        <p className="zt-muted">
-          Businesses from Google Maps with checked phone numbers. For each one it reads their 2 to 4 star reviews and writes a short cold-call
-          script around the problems AI Clinic OS fixes. A business is never found twice, here or on Telegram.
-        </p>
-      </header>
+      <h1 className="zt-h1 zt-page-title">Leads Engine</h1>
 
-      <section ref={runRef} className="zt-panel zt-runcard" aria-label="Find leads">
+      <section className="zt-box" aria-label="Find leads">
         {job ? (
           <>
             <RunTimeline job={job} />
             {!running && (
-              <div className="zt-runcard-foot">
+              <div className="zt-box-foot">
                 <button type="button" className="zt-btn zt-btn-sm zt-btn-ghost" onClick={clear}>
-                  <FiRefreshCw aria-hidden /> New search
+                  Done
                 </button>
               </div>
             )}
           </>
         ) : (
           <form onSubmit={submit}>
-            <div className="zt-form-grid">
-              <div className="zt-field">
-                <label className="zt-label" htmlFor="zt-niche">
+            <div className="zt-find-row">
+              <div className="zt-input-wrap">
+                <label className="zt-sr" htmlFor="zt-niche">
                   Niche
                 </label>
-                <div className="zt-input-wrap">
-                  <input
-                    id="zt-niche"
-                    className="zt-input"
-                    list="zt-niches"
-                    placeholder="e.g. aesthetic clinics"
-                    value={form.niche}
-                    onChange={(e) => setF({ niche: e.target.value })}
-                    maxLength={80}
-                  />
-                  <button type="button" className="zt-input-btn" onClick={() => setF({ niche: pick(NICHE_POOL) })} aria-label="Random niche" title="Random niche">
-                    <FiShuffle aria-hidden />
-                  </button>
-                </div>
-                <datalist id="zt-niches">
-                  {NICHE_POOL.map((n) => (
-                    <option key={n} value={n} />
-                  ))}
-                </datalist>
+                <input
+                  id="zt-niche"
+                  ref={nicheRef}
+                  className="zt-input"
+                  list="zt-niches"
+                  placeholder="Niche"
+                  value={form.niche}
+                  onChange={(e) => setF({ niche: e.target.value })}
+                  maxLength={80}
+                />
+                <button type="button" className="zt-input-btn" onClick={() => setF({ niche: pick(NICHE_POOL) })} aria-label="Random niche" title="Random niche">
+                  <FiShuffle aria-hidden />
+                </button>
               </div>
-              <div className="zt-field">
-                <label className="zt-label" htmlFor="zt-city">
+              <div className="zt-input-wrap">
+                <label className="zt-sr" htmlFor="zt-city">
                   City
                 </label>
-                <div className="zt-input-wrap">
-                  <input
-                    id="zt-city"
-                    className="zt-input"
-                    list="zt-cities"
-                    placeholder="e.g. Manchester, UK"
-                    value={form.city}
-                    onChange={(e) => setF({ city: e.target.value })}
-                    maxLength={80}
-                  />
-                  <button type="button" className="zt-input-btn" onClick={() => setF({ city: pick(CITY_POOL) })} aria-label="Random city" title="Random city">
-                    <FiShuffle aria-hidden />
-                  </button>
-                </div>
-                <datalist id="zt-cities">
-                  {CITY_POOL.map((c) => (
-                    <option key={c} value={c} />
-                  ))}
-                </datalist>
-                <span className="zt-hint">Add the country for common names (Birmingham, UK). Leave niche or city empty for a random pick.</span>
+                <input
+                  id="zt-city"
+                  className="zt-input"
+                  list="zt-cities"
+                  placeholder="City"
+                  value={form.city}
+                  onChange={(e) => setF({ city: e.target.value })}
+                  maxLength={80}
+                />
+                <button type="button" className="zt-input-btn" onClick={() => setF({ city: pick(CITY_POOL) })} aria-label="Random city" title="Random city">
+                  <FiShuffle aria-hidden />
+                </button>
               </div>
-            </div>
-
-            <div className="zt-field zt-mt">
-              <span className="zt-label" id="zt-count-label">
+              <label className="zt-sr" htmlFor="zt-count">
                 How many leads
-              </span>
-              <div className="zt-seg zt-seg-count" role="radiogroup" aria-labelledby="zt-count-label">
+              </label>
+              <select id="zt-count" className="zt-input zt-count" value={form.count} onChange={(e) => setF({ count: Number(e.target.value) })}>
                 {COUNTS.map((n) => (
-                  <button key={n} type="button" role="radio" aria-checked={form.count === n} onClick={() => setF({ count: n })} className="zt-tnum">
-                    {n}
-                  </button>
+                  <option key={n} value={n}>
+                    {n} leads
+                  </option>
                 ))}
-              </div>
-              <span className="zt-hint">Google returns at most 60 per search. Fewer can come back once filters and duplicates are removed.</span>
+              </select>
+              <button className={`zt-btn zt-btn-primary ${starting ? "is-loading" : ""}`} disabled={starting}>
+                <span>Find leads</span>
+              </button>
             </div>
+            <datalist id="zt-niches">
+              {NICHE_POOL.map((n) => (
+                <option key={n} value={n} />
+              ))}
+            </datalist>
+            <datalist id="zt-cities">
+              {CITY_POOL.map((x) => (
+                <option key={x} value={x} />
+              ))}
+            </datalist>
 
-            <div className="zt-form-row zt-mt">
+            <div className="zt-find-opts">
               <label className="zt-check">
                 <input type="checkbox" checked={form.pitch} onChange={(e) => setF({ pitch: e.target.checked })} />
-                <span>
-                  Write cold-call scripts <span className="zt-faint">(reads reviews with Apify, one Gemini call per lead)</span>
-                </span>
+                <span>Cold-call scripts</span>
               </label>
-              <button type="button" className="zt-btn zt-btn-sm zt-btn-ghost" aria-expanded={showFilters} onClick={() => setShowFilters((s) => !s)}>
-                <FiSliders aria-hidden /> Filters <span className="zt-faint zt-small">{filterSummary(form.filters)}</span>
+              <button type="button" className="zt-text-btn" aria-expanded={showFilters} onClick={() => setShowFilters((s) => !s)}>
+                {showFilters ? "Hide filters" : "Filters"}
               </button>
             </div>
 
@@ -266,110 +246,77 @@ export function LeadsEngine({
                   </label>
                   <select id="zt-web" className="zt-input" value={form.filters.website} onChange={(e) => setFilter({ website: e.target.value as Filters["website"] })}>
                     <option value="any">Any</option>
-                    <option value="yes">Has a website</option>
-                    <option value="no">No website</option>
+                    <option value="yes">Has one</option>
+                    <option value="no">None</option>
                   </select>
                 </div>
                 <label className="zt-check zt-span-all">
                   <input type="checkbox" checked={form.filters.scrape} onChange={(e) => setFilter({ scrape: e.target.checked })} />
-                  <span>Check each phone number against the business&apos;s own website</span>
+                  <span>Check phone numbers on their website</span>
                 </label>
-                <button type="button" className="zt-btn zt-btn-sm zt-btn-ghost" onClick={() => setF({ filters: DEFAULT_FORM.filters })}>
-                  Reset filters
-                </button>
               </div>
             )}
-
-            <div className="zt-runcard-foot">
-              <button className={`zt-btn zt-btn-primary ${starting ? "is-loading" : ""}`} disabled={starting}>
-                <FiZap aria-hidden /> Find {form.count} leads
-              </button>
-              <span className="zt-faint zt-small">Uses Google Places, Apify and Gemini 3.5 Flash</span>
-            </div>
           </form>
         )}
       </section>
 
-      <section className="zt-db" aria-label="Leads database">
-        <div className="zt-db-tools">
+      <section aria-label="Leads">
+        <div className="zt-list-tools zt-list-tools-leads">
           <div className="zt-search">
             <FiSearch aria-hidden />
-            <input className="zt-input" type="search" placeholder="Search name, phone, city, niche" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search leads" />
+            <input className="zt-input" type="search" placeholder="Search" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search leads" />
           </div>
-          <select className="zt-input zt-batch" value={batch} onChange={(e) => setBatch(e.target.value)} aria-label="Run">
+          <select className="zt-input" value={status} onChange={(e) => setStatus(e.target.value)} aria-label="Status">
+            <option value="">All ({c.all ?? 0})</option>
+            {(c.due ?? 0) > 0 && <option value="due">Follow-up due ({c.due})</option>}
+            {LEAD_STATUSES.map((s) => (
+              <option key={s.key} value={s.key}>
+                {s.label} ({c[s.key] ?? 0})
+              </option>
+            ))}
+          </select>
+          <select className="zt-input" value={batch} onChange={(e) => setBatch(e.target.value)} aria-label="Run">
             <option value="">All runs</option>
             {data?.batches.map((b) => (
               <option key={b.id} value={b.id}>
-                {b.createdAt ? `${shortDate(b.createdAt)} · ` : ""}
+                {b.createdAt ? `${shortDate(b.createdAt)}, ` : ""}
                 {b.label} ({b.count})
               </option>
             ))}
           </select>
-          <a className="zt-btn zt-btn-sm zt-btn-ghost" href={exportHref} download>
-            <FiDownload aria-hidden /> CSV
+          <a className="zt-btn zt-btn-ghost zt-btn-icon" href={exportHref} download title="Download CSV" aria-label="Download CSV">
+            <FiDownload aria-hidden />
           </a>
         </div>
 
-        <div className="zt-chips-row" role="group" aria-label="Filter by status">
-          <button type="button" aria-pressed={status === ""} onClick={() => setStatus("")}>
-            All <span className="zt-tnum">{data?.counts.all ?? 0}</span>
-          </button>
-          {(data?.counts.due ?? 0) > 0 && (
-            <button type="button" aria-pressed={status === "due"} onClick={() => setStatus("due")} data-tone="warning">
-              Follow-up due <span className="zt-tnum">{data?.counts.due}</span>
-            </button>
-          )}
-          {LEAD_STATUSES.map((s) => (
-            <button key={s.key} type="button" aria-pressed={status === s.key} onClick={() => setStatus(s.key)}>
-              <span className="zt-tone-dot" data-tone={s.tone} aria-hidden />
-              {s.label} <span className="zt-tnum">{data?.counts[s.key] ?? 0}</span>
-            </button>
-          ))}
-        </div>
-
         {!data ? (
-          <div className="zt-leads">
-            <SkeletonRows rows={6} avatar label="Loading leads" />
+          <div className="zt-list">
+            <SkeletonRows rows={5} avatar label="Loading leads" />
           </div>
         ) : list.length === 0 ? (
-          <div className="zt-empty">
-            <p className="zt-empty-title">{data.counts.all === 0 && !batch && !qDebounced ? "No leads yet" : "Nothing here"}</p>
-            <p className="zt-muted zt-small">
-              {data.counts.all === 0 && !batch && !qDebounced
-                ? "Run a search above. Leads found by the Telegram bot will show up here too."
-                : "Try another status, run or search."}
-            </p>
-          </div>
+          <p className="zt-empty-line">{c.all === 0 && !batch && !qDebounced ? "No leads yet." : "Nothing matches."}</p>
         ) : (
-          <ul className="zt-leads">
+          <ul className="zt-list">
             {list.map((l) => {
               const s = statusInfo(l.status);
               return (
                 <li key={l.id}>
                   <button type="button" className={`zt-lead ${s.closed ? "is-closed" : ""}`} aria-current={l.id === selected ? "true" : undefined} onClick={() => setSelected(l.id)}>
-                    <span className="zt-lead-who">
-                      <span className="zt-avatar" aria-hidden>
-                        {initials(l.name)}
+                    <span className="zt-avatar" aria-hidden>
+                      {initials(l.name)}
+                    </span>
+                    <span className="zt-lead-names">
+                      <span className="zt-lead-name">
+                        {l.name}
+                        {l.hasScript && <FiFileText className="zt-lead-script" aria-label="Has a cold-call script" />}
                       </span>
-                      <span className="zt-lead-names">
-                        <span className="zt-lead-name">
-                          {l.name}
-                          {l.hasScript && <FiFileText className="zt-lead-script" aria-label="Has a cold-call script" />}
-                        </span>
-                        <span className="zt-lead-phone zt-tnum">{l.phone}</span>
+                      <span className="zt-lead-sub zt-tnum">
+                        {l.phone}
+                        {l.city ? `, ${l.city.split(",")[0]}` : ""}
                       </span>
                     </span>
-                    <span className="zt-lead-where">
-                      {l.niche} · {l.city.split(",")[0]}
-                    </span>
-                    <span className="zt-lead-rating">
-                      <Rating rating={l.rating} reviews={l.reviews} />
-                    </span>
-                    <span className="zt-lead-state">
-                      {l.followUp && !s.closed && <span className="zt-tag zt-tnum">{l.followUp.slice(5)}</span>}
-                      <span className="zt-pill" data-tone={s.tone}>
-                        {s.label}
-                      </span>
+                    <span className="zt-pill" data-tone={s.tone}>
+                      {s.label}
                     </span>
                   </button>
                 </li>

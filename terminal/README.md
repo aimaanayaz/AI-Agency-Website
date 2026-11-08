@@ -125,13 +125,19 @@ built). The n8n workflows are already created and active. The steps below put th
 
 The terminal is a work tool, so it follows the client Leads UI's system (`Claude Code/Z Agency Leads UI/DESIGN.md`):
 near-black ground, white hairlines, Inter, one violet accent, 10px radius. Polished on 2026-11-08 with
-`/impeccable` + `/taste`. Keep these when you change anything:
+`/impeccable` + `/taste`, then simplified the same day at Aimaan's request ("very simple, things in the middle").
+Keep these when you change anything:
+
+- **Simple first.** One centered column (`--col: 820px`) on every page, top bar aligned to it. Page = title,
+  one control box, the list. No description paragraphs or helper text; extras go in a collapsed "More details".
+- **Content page:** one input + one button. Empty input generates; a pasted reel link remakes.
+- **Leads page:** one row (niche, city, count, Find leads). Scripts and filters are small options under it.
 
 - **One accent, for state only:** current page, selected row, focus, running, hearted. Never decoration (hashtags,
   chips and icons stay neutral). Status colours (green/amber/red) only mean a lead status or a failure.
 - **No labels above headings** (no breadcrumbs, dates or kickers over a title). Meta goes on one plain line *under* the title.
 - **Section labels are sentence case** (`.zt-label`), never uppercase-tracked.
-- **Stats are one inline line of text**, never big-number tiles. The hub panels lead with real content (latest reel, who to call next).
+- **No big-number stat tiles.** The overview tiles list real items (latest reels, who to call next).
 - **Mono only for data:** times, durations, commands (`<code>`), the comment keyword. Not for prose or credits.
 - **Icons from react-icons/fi only**, never unicode stand-ins (no ★ ✓ ›). Ratings use `<Rating>`.
 - **No em/en dashes in UI copy.** Write "2 to 4", or use a comma.

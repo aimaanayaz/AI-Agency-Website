@@ -1,12 +1,12 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { FiArrowLeft, FiBookOpen, FiExternalLink, FiHeart, FiTrash2, FiX } from "react-icons/fi";
+import { FiArrowLeft, FiBookOpen, FiChevronRight, FiExternalLink, FiHeart, FiTrash2, FiX } from "react-icons/fi";
 import { parseScript, spokenText } from "@/lib/terminal/script";
 import type { Reel } from "@/lib/terminal/types";
-import { CopyButton, api, clock, copyText, fullDate, useToast } from "../_components/ui";
+import { CopyButton, api, copyText, shortDate, useToast } from "../_components/ui";
 
-// One reel package, laid out for recording: hook, the script line by line, then the caption package.
+// One reel, in recording order: hook, script, caption. Everything else is folded under "More details".
 
 const SOURCE_LABEL: Record<Reel["source"], string> = {
   terminal: "Terminal",
@@ -25,16 +25,12 @@ export function packageText(r: Reel): string {
     "",
     "SCRIPT",
     ...s.lines,
-    s.duration ? `\nDuration: ${s.duration || r.duration}` : "",
-    s.deliveryNote ? `Delivery: ${s.deliveryNote}` : "",
     "",
     "CAPTION",
     r.caption,
-    "",
-    r.firstComment ? `FIRST COMMENT\n${r.firstComment}` : "",
+    r.firstComment ? `\nFIRST COMMENT\n${r.firstComment}` : "",
     r.keyword ? `\nKEYWORD: ${r.keyword}` : "",
   ]
-    .filter((x) => x !== undefined)
     .join("\n")
     .replace(/\n{3,}/g, "\n\n")
     .trim();
@@ -69,17 +65,19 @@ export function ReelView({
   };
 
   const remove = async () => {
-    if (!window.confirm(`Delete "${reel.title}" from the terminal? The Google Sheet copy stays.`)) return;
+    if (!window.confirm(`Delete "${reel.title}"? The Google Sheet copy stays.`)) return;
     try {
       await api(`reels/${reel.id}`, { method: "DELETE" });
       onDelete(reel.id);
-      toast("Reel deleted");
+      toast("Deleted");
     } catch (e) {
       toast((e as Error).message, "err");
     }
   };
 
   const duration = s.duration || reel.duration;
+  // The hook is the first thing he says, so it leads the script (set larger) instead of being shown twice.
+  const spoken = s.hook && s.lines[0] !== s.hook ? [s.hook, ...s.lines] : s.lines;
 
   return (
     <article className="zt-reel">
@@ -87,160 +85,110 @@ export function ReelView({
         <FiArrowLeft aria-hidden /> All reels
       </button>
 
-      <header className="zt-reel-head">
-        <h2 className="zt-reel-title">{reel.title}</h2>
-        <p className="zt-reel-meta">
-          {reel.kind === "remake" ? "Remade" : "Generated"} {fullDate(reel.createdAt)}, {clock(reel.createdAt)}, from {SOURCE_LABEL[reel.source]}
-        </p>
-        <div className="zt-chips">
-          {reel.pillar && <span className="zt-chip">{reel.pillar}</span>}
-          {reel.virality && <span className="zt-chip">{reel.virality} virality</span>}
-          {reel.difficulty && <span className="zt-chip">{reel.difficulty} to record</span>}
-          {duration && <span className="zt-chip zt-tnum">{duration}</span>}
-          {s.wordCount > 0 && <span className="zt-chip zt-tnum">{s.wordCount} words</span>}
-        </div>
-        <div className="zt-reel-actions">
-          <button
-            type="button"
-            className={`zt-btn zt-btn-sm zt-heart ${reel.hearted ? "is-on" : ""}`}
-            aria-pressed={reel.hearted}
-            onClick={() => patch({ hearted: !reel.hearted })}
-          >
-            <FiHeart aria-hidden /> {reel.hearted ? "Hearted" : "Heart"}
-          </button>
-          <button type="button" className="zt-btn zt-btn-sm" onClick={() => setReading(true)} disabled={!s.lines.length}>
-            <FiBookOpen aria-hidden /> Read mode
-          </button>
-          <CopyButton text={spokenText(reel.scriptRaw)} label="Copy script" />
-          <CopyButton text={packageText(reel)} label="Copy everything" />
-          <button type="button" className="zt-btn zt-btn-sm zt-btn-ghost zt-btn-danger zt-push-right" onClick={remove} aria-label="Delete reel">
-            <FiTrash2 aria-hidden />
-          </button>
-        </div>
-      </header>
+      <h2 className="zt-reel-title">{reel.title}</h2>
+      <p className="zt-reel-meta">
+        {shortDate(reel.createdAt)}, {SOURCE_LABEL[reel.source]}
+        {duration ? `, ${duration}` : ""}
+      </p>
 
-      {s.hook && (
-        <section className="zt-hook">
-          <h3 className="zt-label">
-            Hook <span className="zt-faint">first 3 seconds</span>
-          </h3>
-          <p className="zt-hook-text">{s.hook}</p>
-        </section>
-      )}
+      <div className="zt-reel-actions">
+        <button
+          type="button"
+          className={`zt-btn zt-btn-sm zt-heart ${reel.hearted ? "is-on" : ""}`}
+          aria-pressed={reel.hearted}
+          onClick={() => patch({ hearted: !reel.hearted })}
+        >
+          <FiHeart aria-hidden /> {reel.hearted ? "Hearted" : "Heart"}
+        </button>
+        <button type="button" className="zt-btn zt-btn-sm" onClick={() => setReading(true)} disabled={!s.lines.length}>
+          <FiBookOpen aria-hidden /> Read
+        </button>
+        <CopyButton text={spokenText(reel.scriptRaw)} label="Copy script" />
+        <CopyButton text={packageText(reel)} label="Copy all" />
+      </div>
 
       <section className="zt-section">
         <h3 className="zt-label">Script</h3>
-        {s.lines.length ? (
-          <ol className="zt-script">
-            {s.lines.map((line, i) => (
-              <li key={i}>{line}</li>
+        {spoken.length ? (
+          <div className="zt-script">
+            {spoken.map((line, i) => (
+              <p key={i} className={i === 0 ? "zt-script-hook" : undefined}>
+                {line}
+              </p>
             ))}
-          </ol>
+          </div>
         ) : (
-          <p className="zt-muted">No script text was saved for this reel.</p>
+          <p className="zt-faint">No script was saved for this reel.</p>
         )}
-        {s.deliveryNote && (
-          <p className="zt-note-callout">
-            <span className="zt-note-callout-label">Delivery</span> {s.deliveryNote}
-          </p>
+        {s.deliveryNote && <p className="zt-delivery">{s.deliveryNote}</p>}
+      </section>
+
+      <section className="zt-section">
+        <div className="zt-section-head">
+          <h3 className="zt-label">Caption</h3>
+          <CopyButton text={[reel.caption, reel.hashtags].filter(Boolean).join("\n\n")} />
+        </div>
+        <p className="zt-pre">{reel.caption || <span className="zt-faint">No caption.</span>}</p>
+        {reel.hashtags && <p className="zt-hashtags">{reel.hashtags}</p>}
+        {(reel.firstComment || reel.keyword) && (
+          <dl className="zt-kv zt-mt">
+            {reel.firstComment && (
+              <>
+                <dt>First comment</dt>
+                <dd>{reel.firstComment}</dd>
+              </>
+            )}
+            {reel.keyword && (
+              <>
+                <dt>Keyword</dt>
+                <dd>
+                  <button type="button" className="zt-keyword" onClick={() => copyText(reel.keyword).then(() => toast("Keyword copied"))}>
+                    {reel.keyword}
+                  </button>
+                </dd>
+              </>
+            )}
+          </dl>
         )}
       </section>
 
-      <div className="zt-reel-grid">
-        <section className="zt-section">
-          <div className="zt-section-head">
-            <h3 className="zt-label">Caption</h3>
-            <CopyButton text={reel.caption} />
-          </div>
-          <p className="zt-pre">{reel.caption || <span className="zt-muted">No caption.</span>}</p>
-          {reel.hashtags && (
-            <>
-              <div className="zt-section-head zt-mt">
-                <h3 className="zt-label">Hashtags</h3>
-                <CopyButton text={reel.hashtags} />
-              </div>
-              <p className="zt-hashtags">{reel.hashtags}</p>
-            </>
-          )}
-          {reel.firstComment && (
-            <>
-              <div className="zt-section-head zt-mt">
-                <h3 className="zt-label">First comment</h3>
-                <CopyButton text={reel.firstComment} />
-              </div>
-              <p>{reel.firstComment}</p>
-            </>
-          )}
-          {reel.keyword && (
-            <p className="zt-mt">
-              <span className="zt-label">Comment keyword</span>{" "}
-              <button type="button" className="zt-keyword" onClick={() => copyText(reel.keyword).then(() => toast("Keyword copied"))}>
-                {reel.keyword}
-              </button>
+      <details className="zt-fold zt-mt">
+        <summary>
+          <FiChevronRight className="zt-fold-icon" aria-hidden /> More details
+        </summary>
+        <div className="zt-fold-body">
+          {reel.kind === "remake" && reel.sourceUrl && (
+            <p>
+              <a className="zt-link" href={reel.sourceUrl} target="_blank" rel="noopener noreferrer">
+                Original reel{reel.analysis?.username ? ` by @${reel.analysis.username}` : ""} <FiExternalLink aria-hidden />
+              </a>
             </p>
           )}
-        </section>
-
-        <section className="zt-section">
-          {reel.kind === "remake" ? (
-            <>
-              <h3 className="zt-label">Source reel</h3>
-              {reel.sourceUrl && (
-                <a className="zt-link" href={reel.sourceUrl} target="_blank" rel="noopener noreferrer">
-                  {reel.analysis?.username ? `@${reel.analysis.username}` : "Open on Instagram"} <FiExternalLink aria-hidden />
-                </a>
-              )}
-              {reel.analysis && (
-                <>
-                  <p className="zt-muted zt-small zt-tnum zt-mt-sm">
-                    {[reel.analysis.views && `${reel.analysis.views} views`, reel.analysis.likes && `${reel.analysis.likes} likes`, reel.analysis.comments && `${reel.analysis.comments} comments`]
-                      .filter(Boolean)
-                      .join(", ")}
-                  </p>
-                  {reel.analysis.topicSummary && <p className="zt-mt">{reel.analysis.topicSummary}</p>}
-                  {reel.analysis.keyFacts && (
-                    <>
-                      <h3 className="zt-label zt-mt">Facts kept from the original</h3>
-                      <ul className="zt-bullets">
-                        {reel.analysis.keyFacts.split(" | ").filter(Boolean).map((f, i) => (
-                          <li key={i}>{f}</li>
-                        ))}
-                      </ul>
-                    </>
-                  )}
-                  {reel.analysis.transcript && (
-                    <details className="zt-details">
-                      <summary>Original transcript</summary>
-                      <p className="zt-pre zt-small">{reel.analysis.transcript}</p>
-                    </details>
-                  )}
-                </>
-              )}
-            </>
-          ) : (
-            <>
-              <h3 className="zt-label">Why this reel</h3>
-              {reel.angle ? <p>{reel.angle}</p> : <p className="zt-muted">No angle saved.</p>}
-              {reel.inspiration && (
-                <>
-                  <h3 className="zt-label zt-mt">Inspired by</h3>
-                  <p className="zt-muted">{reel.inspiration}</p>
-                </>
-              )}
-            </>
+          {reel.angle && <p className="zt-muted">{reel.angle}</p>}
+          {reel.inspiration && <p className="zt-faint zt-small">Inspired by {reel.inspiration}</p>}
+          {reel.analysis?.topicSummary && <p className="zt-muted">{reel.analysis.topicSummary}</p>}
+          {[reel.pillar, reel.virality && `${reel.virality} virality`, reel.difficulty && `${reel.difficulty} to record`].filter(Boolean).length > 0 && (
+            <p className="zt-faint zt-small">
+              {[reel.pillar, reel.virality && `${reel.virality} virality`, reel.difficulty && `${reel.difficulty} to record`].filter(Boolean).join(", ")}
+            </p>
           )}
-
-          <h3 className="zt-label zt-mt">Your notes</h3>
+          <label className="zt-label" htmlFor={`notes-${reel.id}`}>
+            Notes
+          </label>
           <textarea
+            id={`notes-${reel.id}`}
             className="zt-textarea"
-            rows={3}
-            placeholder="How did it do? What would you change?"
+            rows={2}
+            placeholder="How did it do?"
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
             onBlur={() => notes !== reel.notes && patch({ notes })}
           />
-        </section>
-      </div>
+          <button type="button" className="zt-btn zt-btn-sm zt-btn-ghost zt-btn-danger" onClick={remove}>
+            <FiTrash2 aria-hidden /> Delete reel
+          </button>
+        </div>
+      </details>
 
       {reading && <ReadMode reel={reel} onClose={() => setReading(false)} />}
     </article>
@@ -265,13 +213,11 @@ function ReadMode({ reel, onClose }: { reel: Reel; onClose: () => void }) {
         <FiX aria-hidden />
       </button>
       <div className="zt-read-inner">
-        <p className="zt-read-title">{reel.title}</p>
         {s.lines.map((line, i) => (
           <p key={i} className={i === 0 ? "zt-read-hook" : ""}>
             {line}
           </p>
         ))}
-        {s.deliveryNote && <p className="zt-read-note">{s.deliveryNote}</p>}
       </div>
     </div>
   );
