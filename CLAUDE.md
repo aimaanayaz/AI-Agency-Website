@@ -4,6 +4,7 @@ Marketing site for Z Agency (AI-native product studio). Routes:
 - `/` — landing page (hero, services showcase, about, trust bar, contact CTA)
 - `/chat` — Z assistant chat UI, backed by `/api/z-chat`
 - `/contact` — Formspree contact form
+- `/terminal` — Z Terminal: private (PIN) control room for the agency's n8n automations (Content Engine, Leads Engine). Read `terminal/README.md` before touching it. Data lives outside the repo in `~/z-terminal-data`.
 
 # Stack
 - Next.js 14 (App Router) + TypeScript + Tailwind

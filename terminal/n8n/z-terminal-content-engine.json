@@ -1,0 +1,2194 @@
+{
+  "name": "Z Terminal — Content Engine",
+  "nodes": [
+    {
+      "id": "3dfa0e39-bcd2-411e-bbb0-9f2475444144",
+      "name": "Terminal Request",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        -48
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "z-terminal-content",
+        "authentication": "headerAuth",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "webhookId": "715d5c3d-3b7a-4b57-89b9-63bce890fb80",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "FI3R2oVGpWe1HooR",
+          "name": "Z Terminal Secret"
+        }
+      }
+    },
+    {
+      "id": "e9cb5aca-f06e-4c74-afe1-a0812a119602",
+      "name": "Route Command",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        224,
+        -48
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// What the terminal asked for. mode: generate | remake (reel_url).\nconst b = $input.first().json.body || {};\nif (!b.job_id || !b.callback_url) return [];\nconst command = b.mode === 'remake' ? 'remake' : 'generate';\nreturn [{ json: { command, reelUrl: String(b.reel_url || ''), job_id: String(b.job_id), callback_url: String(b.callback_url) } }];"
+      }
+    },
+    {
+      "id": "4d1f1132-94e6-417a-b75a-feff21650793",
+      "name": "Is Remake?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        448,
+        -48
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "659a395a-291d-4a2e-a0f1-3cffc538c59a",
+              "leftValue": "={{ $json.command }}",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              },
+              "rightValue": "remake"
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "96ecdafe-ceb5-4a8c-8095-729c80755232",
+      "name": "Check Intel: Read Reels",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        816,
+        -448
+      ],
+      "parameters": {
+        "authentication": "serviceAccount",
+        "documentId": {
+          "__rl": true,
+          "value": "1JiX1HIDt5FyKzMCTi93a1cyA30iC9Hp1x-IUne64aBQ",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Competitor_Reels",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "credentials": {
+        "googleApi": {
+          "id": "p3tua2g2rrMr2QYg",
+          "name": "Z Content Engine"
+        }
+      },
+      "onError": "continueRegularOutput",
+      "alwaysOutputData": true,
+      "retryOnFail": true,
+      "maxTries": 6,
+      "waitBetweenTries": 12000
+    },
+    {
+      "id": "769aa8dc-7e8b-435e-9e2c-06ef39a81c8e",
+      "name": "Check Intel: Read News",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        976,
+        -448
+      ],
+      "parameters": {
+        "authentication": "serviceAccount",
+        "documentId": {
+          "__rl": true,
+          "value": "1JiX1HIDt5FyKzMCTi93a1cyA30iC9Hp1x-IUne64aBQ",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "AI_News",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "credentials": {
+        "googleApi": {
+          "id": "p3tua2g2rrMr2QYg",
+          "name": "Z Content Engine"
+        }
+      },
+      "onError": "continueRegularOutput",
+      "alwaysOutputData": true,
+      "retryOnFail": true,
+      "maxTries": 6,
+      "waitBetweenTries": 12000
+    },
+    {
+      "id": "6823aaea-e0ab-4703-9789-87013ab68afd",
+      "name": "Check Intel Freshness",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1136,
+        -448
+      ],
+      "parameters": {
+        "jsCode": "// Has today's intel already been scraped? (same UTC-date convention the scrapers write with)\n// If the check-read itself failed (e.g. rate limited), treat that source as UNKNOWN, not stale -\n// forcing a rescrape on top of an already-rate-limited API is exactly what causes cascading 429s.\nfunction readOrNull(name) {\n  const items = $(name).all();\n  if (items.length > 0 && items.every(r => r.json && r.json.error)) return null;\n  return items;\n}\nconst reels = readOrNull('Check Intel: Read Reels');\nconst news = readOrNull('Check Intel: Read News');\nconst today = new Date().toISOString().split('T')[0];\nconst reelsToday = reels === null ? -1 : reels.filter(r => (((r.json.scraped_date || '') + '').trim().indexOf(today) === 0)).length;\nconst newsToday = news === null ? -1 : news.filter(r => (((r.json.date || '') + '').trim().indexOf(today) === 0)).length;\n// -1 (check itself errored) counts as \"don't force a rescrape\" - only a confirmed 0 triggers one\nconst fresh = reelsToday !== 0 && newsToday !== 0;\nlet msg = '🛰 <b>INTEL REFRESH REQUIRED</b>\\n\\n';\nif (reelsToday === 0) { msg += '▸ No competitor reels scraped today — dispatching Instagram scraper (Apify, latest posts per competitor)...\\n'; }\nif (newsToday === 0) { msg += '▸ No AI news curated today — pulling TechCrunch AI, The Verge AI + Hacker News feeds through Gemini...\\n'; }\nmsg += '\\n⏳ This takes 1-3 minutes. Generation resumes automatically once fresh intel lands.';\nreturn [{ json: { fresh: fresh, reelsToday: reelsToday, newsToday: newsToday, today: today, scrapeMessage: msg } }];"
+      }
+    },
+    {
+      "id": "b60d140a-561b-4e3e-9ca8-13c9135e2073",
+      "name": "Intel Fresh?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1296,
+        -448
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "version": 2,
+            "leftValue": "",
+            "caseSensitive": true,
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.fresh }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              },
+              "id": "condition-1783337035424-3qmwl555b"
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "53c9c8ba-b36d-448f-b84a-5d474be6c326",
+      "name": "Need Reels Scrape?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1456,
+        -608
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "version": 2,
+            "leftValue": "",
+            "caseSensitive": true,
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $('Check Intel Freshness').first().json.reelsToday }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "equals"
+              },
+              "id": "condition-1783337035424-mjtpjf955"
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "32bb4274-1ab7-4161-af0e-1ae82dc4c53e",
+      "name": "Run Instagram Scraper",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        1616,
+        -608
+      ],
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "value": "dAsA5agBVYXiU7Mn",
+          "mode": "list",
+          "cachedResultName": "Z SYSTEM-00 Instagram Scraper"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "44a3bc18-b0f3-41ee-aa3a-5f579aaed280",
+      "name": "Need News Scrape?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1776,
+        -608
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "version": 2,
+            "leftValue": "",
+            "caseSensitive": true,
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $('Check Intel Freshness').first().json.newsToday }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "equals"
+              },
+              "id": "condition-1783337035424-y76epeik1"
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "5b1bef5f-e9f4-4a2d-ab26-6540f6d672b1",
+      "name": "Run News Researcher",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        1936,
+        -608
+      ],
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "value": "wff00txJSJCBWORz",
+          "mode": "list",
+          "cachedResultName": "Z SYSTEM-02 AI News Researcher"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "42423ead-b1db-455a-9138-62f53b73d59e",
+      "name": "Read Competitor Reels",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        896,
+        -160
+      ],
+      "parameters": {
+        "authentication": "serviceAccount",
+        "documentId": {
+          "__rl": true,
+          "value": "1JiX1HIDt5FyKzMCTi93a1cyA30iC9Hp1x-IUne64aBQ",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Competitor_Reels",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "credentials": {
+        "googleApi": {
+          "id": "p3tua2g2rrMr2QYg",
+          "name": "Z Content Engine"
+        }
+      },
+      "alwaysOutputData": true,
+      "retryOnFail": true,
+      "maxTries": 6,
+      "waitBetweenTries": 12000,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "acac57aa-fe96-47bc-ac1c-fcb370559684",
+      "name": "Read AI News",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1120,
+        -160
+      ],
+      "parameters": {
+        "authentication": "serviceAccount",
+        "documentId": {
+          "__rl": true,
+          "value": "1JiX1HIDt5FyKzMCTi93a1cyA30iC9Hp1x-IUne64aBQ",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "AI_News",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "credentials": {
+        "googleApi": {
+          "id": "p3tua2g2rrMr2QYg",
+          "name": "Z Content Engine"
+        }
+      },
+      "alwaysOutputData": true,
+      "retryOnFail": true,
+      "maxTries": 6,
+      "waitBetweenTries": 12000,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "2284af12-c378-4cfe-a5e9-ed6e3d915f9e",
+      "name": "Read Brand Bible",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1344,
+        -160
+      ],
+      "parameters": {
+        "authentication": "serviceAccount",
+        "documentId": {
+          "__rl": true,
+          "value": "1JiX1HIDt5FyKzMCTi93a1cyA30iC9Hp1x-IUne64aBQ",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Brand_Bible",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "credentials": {
+        "googleApi": {
+          "id": "p3tua2g2rrMr2QYg",
+          "name": "Z Content Engine"
+        }
+      },
+      "alwaysOutputData": true,
+      "retryOnFail": true,
+      "maxTries": 6,
+      "waitBetweenTries": 12000,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "b4a58c44-7715-492b-8f82-498e41daf038",
+      "name": "Read Calendar",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1568,
+        -160
+      ],
+      "parameters": {
+        "authentication": "serviceAccount",
+        "documentId": {
+          "__rl": true,
+          "value": "1JiX1HIDt5FyKzMCTi93a1cyA30iC9Hp1x-IUne64aBQ",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Weekly_Content_Calendar",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "credentials": {
+        "googleApi": {
+          "id": "p3tua2g2rrMr2QYg",
+          "name": "Z Content Engine"
+        }
+      },
+      "alwaysOutputData": true,
+      "retryOnFail": true,
+      "maxTries": 6,
+      "waitBetweenTries": 12000,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "3a171f1a-9c8a-4f18-bfa2-4779caf90b60",
+      "name": "Build Idea Prompt",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1792,
+        -160
+      ],
+      "parameters": {
+        "jsCode": "// Gather all inputs and build the single-idea prompt\nfunction safeAll(name) { try { const r = $(name); return r ? r.all().filter(x => !(x.json && x.json.error)) : []; } catch (e) { return []; } }\nlet reels = safeAll('Read Competitor Reels');\nif (reels.length === 0) reels = safeAll('Check Intel: Read Reels');\nlet news = safeAll('Read AI News').filter(n => (n.json.headline || '') !== 'PARSE_ERROR');\nif (news.length === 0) news = safeAll('Check Intel: Read News').filter(n => (n.json.headline || '') !== 'PARSE_ERROR');\nconst brand = safeAll('Read Brand Bible');\nconst cal = safeAll('Read Calendar');\n\n// --- competitor reels: last 7 days, top 10 by engagement ---\nconst now = new Date();\nconst weekAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);\nlet recent = reels.filter(r => new Date(r.json.scraped_date) >= weekAgo);\nif (recent.length === 0) recent = reels;\nrecent.sort((a, b) => ((Number(b.json.likes) || 0) + (Number(b.json.comments) || 0)) - ((Number(a.json.likes) || 0) + (Number(a.json.comments) || 0)));\nconst top = recent.slice(0, 10);\nlet competitorData = '';\ntop.forEach(r => {\n  const j = r.json;\n  competitorData += `\\n- @${j.username} | ${j.views || '?'} views, ${j.likes || '?'} likes, ${j.comments || '?'} comments\\n  Caption: ${(j.caption || '').toString().substring(0, 140)}`;\n  if (j.transcript) competitorData += `\\n  Spoken: ${(j.transcript || '').toString().substring(0, 280)}`;\n  if (j.visual_hook) competitorData += `\\n  Visual: ${(j.visual_hook || '').toString().substring(0, 280)}`;\n  competitorData += '\\n';\n});\nif (!competitorData) competitorData = 'No competitor data yet.';\n\n// --- AI news: last 3 days, up to 8 items ---\nconst threeDaysAgo = new Date(now.getTime() - 3 * 24 * 60 * 60 * 1000);\nlet recentNews = news.filter(n => new Date(n.json.date) >= threeDaysAgo);\nif (recentNews.length === 0) recentNews = news.slice(-8);\nlet newsData = recentNews.slice(-8).map(n => `- ${n.json.headline || ''}: ${n.json.summary || ''} (angle: ${n.json.content_angle || ''}, virality: ${n.json.virality || '?'})`).join('\\n');\nif (!newsData) newsData = 'No fresh AI news available.';\n\n// --- brand bible ---\nlet brandBible = brand.map(r => Object.values(r.json).filter(v => v && v.toString().trim()).join(' | ')).filter(l => l.trim()).join('\\n');\nif (!brandBible) brandBible = 'AI automation creator. Audience: US/UK business owners who want AI automation but cannot build it. Tone: confident, factual, shows real systems. Pillars: Build in Public 40%, Results/Flex 30%, Behind the System 20%, Hot Takes 10%.';\n\n// --- past titles + recent pillar usage ---\nconst pastTitles = cal.map(r => r.json.title || r.json.Title).filter(t => t).slice(-40).join(', ') || 'None yet (first reel).';\nconst recentPillars = cal.slice(-7).map(r => r.json.pillar).filter(p => p).join(', ') || 'None yet.';\n\nconst prompt = `You are the content strategist for the Instagram creator described in the brand bible below. His target audience is defined in the brand bible. Every reel is ONE face-to-camera take filmed in his parked car - no screen recordings, no B-roll - so only pick ideas that work with face + voice + words alone.\\n\\n=== WHAT PERFORMED WELL FOR COMPETITORS THIS WEEK ===${competitorData}\\n\\n=== LATEST AI NEWS (fresh, use for timely content) ===\\n${newsData}\\n\\n=== MY BRAND BIBLE ===\\n${brandBible}\\n\\n=== MY PAST REEL TITLES (never repeat these) ===\\n${pastTitles}\\n\\n=== PILLARS USED IN MY LAST 7 REELS (balance against the target ratios in the brand bible) ===\\n${recentPillars}\\n\\nGenerate EXACTLY ONE reel idea for today - the single best idea right now. Strongly prefer a timely angle from the AI news above if any item has Medium/High virality; otherwise use the strongest competitor-proven angle. Provide these fields:\\n- title: working title for the reel\\n- pillar: which content pillar it belongs to\\n- hook: the exact first sentence he says to camera in the first 3 seconds. Must be scroll-stopping.\\n- angle: the unique angle - what makes this different from what competitors already posted\\n- inspiration: which competitor reel or news item inspired it\\n- estimated_virality: \\\"Low\\\", \\\"Medium\\\", or \\\"High\\\"\\n- recording_difficulty: \\\"Easy\\\" (say it in one take) or \\\"Medium\\\" (needs a couple of takes to nail the delivery)\\n\\nRULES:\\n- Never repeat a past title listed above\\n- Content is for VIRALITY (emotional, shareable) not for education\\n- Respect the brand voice and pillar ratios from the brand bible\\n\\nOutput ONLY a single valid JSON object with exactly the fields above. No preamble, no markdown fences, no commentary.`;\n\nreturn [{ json: { prompt: prompt } }];"
+      }
+    },
+    {
+      "id": "b0ead5a0-f844-4abc-8ddf-8e6a09f9cb70",
+      "name": "Parse Idea",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2240,
+        -160
+      ],
+      "parameters": {
+        "jsCode": "let resp = $json;\nif (!(resp.content && resp.content[0]) && resp.candidates) {\n  const parts = (resp.candidates[0] && resp.candidates[0].content && resp.candidates[0].content.parts) || [];\n  resp = { content: [{ text: parts.filter(p => p.text && !p.thought).map(p => p.text).join('') }] };\n}\nlet text = '';\nif (resp.content && resp.content[0] && resp.content[0].text) text = resp.content[0].text;\ntext = text.replace(/```json/g, '').replace(/```/g, '').trim();\nlet idea = null;\ntry { idea = JSON.parse(text); } catch (e) { const m = text.match(/\\{[\\s\\S]*\\}/); if (m) { try { idea = JSON.parse(m[0]); } catch (e2) {} } }\nif (!idea || !idea.title) {\n  return [{ json: { title: 'PARSE_ERROR', raw: (text || JSON.stringify(resp)).substring(0, 300) } }];\n}\nconst days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];\nreturn [{ json: {\n  title: idea.title || '',\n  pillar: idea.pillar || '',\n  hook: idea.hook || '',\n  angle: idea.angle || '',\n  inspiration: idea.inspiration || '',\n  estimated_virality: idea.estimated_virality || '',\n  recording_difficulty: idea.recording_difficulty || '',\n  best_day: days[new Date().getDay()]\n} }];"
+      }
+    },
+    {
+      "id": "4a4f69d0-92b7-40dd-9757-cf30aa0aaac2",
+      "name": "Idea OK?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2464,
+        -160
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.title }}",
+              "rightValue": "PARSE_ERROR",
+              "operator": {
+                "type": "string",
+                "operation": "notEquals"
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "a450b55e-76a3-4643-87d4-97213da4712e",
+      "name": "Build Script Prompt",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2688,
+        -160
+      ],
+      "parameters": {
+        "jsCode": "const j = $('Parse Idea').first().json;\nconst brand = $('Read Brand Bible').all().filter(r => !(r.json && r.json.error));\nlet brandBible = brand.map(r => Object.values(r.json).filter(v => v && v.toString().trim()).join(' | ')).filter(l => l.trim()).join('\\n');\nif (!brandBible.trim()) brandBible = 'AI automation creator. Confident, factual, shows real systems. Audience: US/UK business owners who want AI automation but cannot build it.';\n\nconst prompt = `You write daily talking-head Reel scripts for the creator described in the brand bible below.\\n\\nCONTENT IDEA:\\nTitle: ${j.title}\\nPillar: ${j.pillar}\\nHook: ${j.hook}\\nAngle: ${j.angle}\\n\\nMY BRAND BIBLE:\\n${brandBible}\\n\\nHOW HE FILMS: talking-head Instagram Reel, sitting in his parked car, looking straight into the camera. No B-roll, no graphics, no screen recordings, no editing tricks - only face, voice and words. He reads your script once and then says it naturally, so it must sound like talking, not reading.\\n\\nWRITE THE SCRIPT:\\n- 20-45 seconds spoken: 60-110 words, never more than 130.\\n- The first line IS the hook: the very first words out of his mouth, scroll-stopping within 3 seconds. No greeting, no \"hey guys\", no intro.\\n- ONE idea only. Give the real, specific insight or method (actual numbers, tool names, steps) - direct, zero fluff, like Nick Saraev.\\n- Simple everyday words, short sentences, written the way people actually talk. Explain any technical word in plain English.\\n- End on a memorable last line that makes them think, share or save it. Only add a CTA if it fits naturally (e.g. \"comment PROMPT and I'll send it to you\").\\n- Never use: \"follow for more\", \"let me know what you think\", \"AI is the future\".\\n- Follow the voice and rules in the brand bible.\\n\\nOUTPUT FORMAT (plain text, exactly this, no JSON, no markdown):\\nHOOK:\\n[the first line he says]\\n\\nSCRIPT:\\n[everything he says from the first word to the last, including the hook line, one short thought per line]\\n\\nTOTAL ESTIMATED DURATION: [X seconds]\\nDELIVERY NOTE: [one short tip on energy / tone for this take]`;\n\nreturn [{ json: { prompt } }];"
+      }
+    },
+    {
+      "id": "f9b77f7b-62b0-43f0-ade7-0212fe942fb0",
+      "name": "Parse Script",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3136,
+        -160
+      ],
+      "parameters": {
+        "jsCode": "let resp = $json;\nif (!(resp.content && resp.content[0]) && resp.candidates) {\n  const parts = (resp.candidates[0] && resp.candidates[0].content && resp.candidates[0].content.parts) || [];\n  resp = { content: [{ text: parts.filter(p => p.text && !p.thought).map(p => p.text).join('') }] };\n}\nlet scriptText = '';\nif (resp.content && resp.content[0] && resp.content[0].text) scriptText = resp.content[0].text.trim();\nelse scriptText = 'SCRIPT_ERROR: ' + JSON.stringify(resp).substring(0, 200);\n\nlet duration = '';\nconst dm = scriptText.match(/TOTAL ESTIMATED DURATION:\\s*(.+)/i);\nif (dm) duration = dm[1].trim();\nlet music = '';\nconst mm = scriptText.match(/MUSIC MOOD:\\s*(.+)/i);\nif (mm) music = mm[1].trim();\nlet screenRec = '';\nconst sr = scriptText.match(/KEY SCREEN RECORDINGS NEEDED:\\s*([\\s\\S]*)$/i);\nif (sr) screenRec = sr[1].trim().substring(0, 400);\n\nfunction esc(s) { return (s || '').toString().replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }\nfunction formatScript(raw) {\n  const lines = raw.replace(/\\r\\n/g, '\\n').split('\\n');\n  const out = [];\n  for (const line of lines) {\n    const t = line.trim();\n    if (!t) { out.push(''); continue; }\n    if (/^(SCENE\\s*\\d+|HOOK|CTA|SCRIPT)\\b/i.test(t)) {\n      out.push('');\n      out.push('🎬 <b>' + esc(t.replace(/:$/, '')) + '</b>');\n      continue;\n    }\n    let m;\n    if ((m = t.match(/^-?\\s*ON[- ]SCREEN TEXT\\s*:\\s*(.*)$/i))) out.push('   📝 <b>On-screen:</b> ' + esc(m[1]));\n    else if ((m = t.match(/^-?\\s*VOICEOVER\\s*:\\s*(.*)$/i))) out.push('   🎙 <b>Voiceover:</b> ' + esc(m[1]));\n    else if ((m = t.match(/^-?\\s*VISUAL\\s*:\\s*(.*)$/i))) out.push('   🎥 <b>Visual:</b> ' + esc(m[1]));\n    else if ((m = t.match(/^TOTAL ESTIMATED DURATION\\s*:\\s*(.*)$/i))) { out.push(''); out.push('⏱ <b>Duration:</b> ' + esc(m[1])); }\n    else if ((m = t.match(/^MUSIC MOOD\\s*:\\s*(.*)$/i))) out.push('🎵 <b>Music:</b> ' + esc(m[1]));\n    else if ((m = t.match(/^KEY SCREEN RECORDINGS NEEDED\\s*:\\s*(.*)$/i))) out.push('🖥 <b>Record before shooting:</b> ' + esc(m[1]));\n    else if ((m = t.match(/^DELIVERY NOTE\\s*:\\s*(.*)$/i))) out.push('🎭 <b>Delivery:</b> ' + esc(m[1]));\n    else out.push(esc(t));\n  }\n  return out.join('\\n').replace(/\\n{3,}/g, '\\n\\n').trim();\n}\n\nreturn [{ json: { script: scriptText, formatted_script: formatScript(scriptText), duration, music_mood: music, screen_recordings: screenRec } }];"
+      }
+    },
+    {
+      "id": "5dd7ccb2-7b41-423b-ae18-400fb796d186",
+      "name": "Build Caption Prompt",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3360,
+        -160
+      ],
+      "parameters": {
+        "jsCode": "const idea = $('Parse Idea').first().json;\nconst brand = $('Read Brand Bible').all().filter(r => !(r.json && r.json.error));\nlet brandBible = brand.map(r => Object.values(r.json).filter(v => v && v.toString().trim()).join(' | ')).filter(l => l.trim()).join('\\n');\nif (!brandBible.trim()) brandBible = 'AI automation creator. Confident, factual, never salesy. Audience: US/UK business owners.';\n\nconst prompt = `You are the social media copywriter for the Instagram creator described in the brand bible below.\\n\\nREEL IDEA:\\nTitle: ${idea.title}\\nPillar: ${idea.pillar}\\nHook: ${idea.hook}\\nAngle: ${idea.angle}\\n\\nBRAND / VOICE:\\n${brandBible}\\n\\nCAPTION STRUCTURE: hook line that creates curiosity -> 2-3 short lines of value -> CTA with a comment keyword -> line break -> hashtags.\\n\\nWrite the Instagram caption package. Output ONLY valid JSON (no markdown, no preamble) with exactly these keys:\\n{\\n\\\"caption\\\": \\\"the full caption: curiosity hook line, then 2-3 short value lines, then the CTA line containing the comment keyword in caps, then a line break, then the hashtags inline at the end\\\",\\n\\\"hashtags\\\": \\\"15-20 relevant hashtags separated by spaces, mixing large (1M+), medium (100k-1M) and small (<100k) tags for reach\\\",\\n\\\"first_comment\\\": \\\"a question or statement to post as the first comment to boost engagement\\\",\\n\\\"manychat_keyword\\\": \\\"ONE all-caps keyword used in the CTA, e.g. WORKFLOW\\\"\\n}\\n\\nThe comment keyword in the CTA is critical - every caption must have one. Keep the brand voice, never salesy.`;\n\nreturn [{ json: { prompt } }];"
+      }
+    },
+    {
+      "id": "1f9a74ea-0cf0-4067-a5b8-084c13c62653",
+      "name": "Parse Caption",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3808,
+        -160
+      ],
+      "parameters": {
+        "jsCode": "const resp = $json;\nlet text = '';\nif (resp.candidates && resp.candidates[0] && resp.candidates[0].content && resp.candidates[0].content.parts && resp.candidates[0].content.parts[0]) {\n  text = resp.candidates[0].content.parts[0].text || '';\n}\ntext = text.replace(/```json/g, '').replace(/```/g, '').trim();\nlet obj = null;\ntry { obj = JSON.parse(text); } catch (e) {\n  const m = text.match(/\\{[\\s\\S]*\\}/);\n  if (m) { try { obj = JSON.parse(m[0]); } catch (e2) {} }\n}\nif (!obj) {\n  const capMatch = text.match(/\"caption\"\\s*:\\s*\"([\\s\\S]*?)\"\\s*,\\s*\"hashtags\"/) || text.match(/\"caption\"\\s*:\\s*\"([\\s\\S]*)/);\n  const rawCap = capMatch ? capMatch[1] : '';\n  obj = {\n    caption: rawCap ? rawCap.replace(/\\\\n/g, '\\n').replace(/\\\\\"/g, '\"') : '(caption generation failed - Gemini response was truncated or invalid, try /generate again)',\n    hashtags: '', first_comment: '', manychat_keyword: ''\n  };\n}\nreturn [{ json: {\n  caption: obj.caption || '(caption generation failed)',\n  hashtags: obj.hashtags || '',\n  first_comment: obj.first_comment || '',\n  manychat_keyword: obj.manychat_keyword || ''\n} }];"
+      }
+    },
+    {
+      "id": "f9652442-f634-401f-9ea0-062ff814f3f2",
+      "name": "Assemble Package",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4032,
+        -160
+      ],
+      "parameters": {
+        "jsCode": "const idea = $('Parse Idea').first().json;\nconst script = $('Parse Script').first().json;\nconst cap = $json;\nconst today = new Date().toISOString().split('T')[0];\nreturn [{ json: {\n  title: idea.title, pillar: idea.pillar, hook: idea.hook, angle: idea.angle,\n  inspiration: idea.inspiration, estimated_virality: idea.estimated_virality,\n  best_day: idea.best_day, recording_difficulty: idea.recording_difficulty,\n  script: script.script, formatted_script: script.formatted_script, duration: script.duration, music_mood: script.music_mood,\n  screen_recordings: script.screen_recordings,\n  caption: cap.caption, hashtags: cap.hashtags, first_comment: cap.first_comment,\n  manychat_keyword: cap.manychat_keyword,\n  created_date: today, assigned_date: today\n} }];"
+      }
+    },
+    {
+      "id": "26bc796b-6478-4aae-8990-544b56f89dee",
+      "name": "Write to Calendar",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        4256,
+        -160
+      ],
+      "parameters": {
+        "authentication": "serviceAccount",
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1JiX1HIDt5FyKzMCTi93a1cyA30iC9Hp1x-IUne64aBQ",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Weekly_Content_Calendar",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "title": "={{ $json.title }}",
+            "pillar": "={{ $json.pillar }}",
+            "hook": "={{ $json.hook }}",
+            "angle": "={{ $json.angle }}",
+            "inspiration": "={{ $json.inspiration }}",
+            "estimated_virality": "={{ $json.estimated_virality }}",
+            "best_day": "={{ $json.best_day }}",
+            "recording_difficulty": "={{ $json.recording_difficulty }}",
+            "status": "GENERATED",
+            "assigned_date": "={{ $json.assigned_date }}",
+            "script_link": "",
+            "post_url": ""
+          },
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "credentials": {
+        "googleApi": {
+          "id": "p3tua2g2rrMr2QYg",
+          "name": "Z Content Engine"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 6,
+      "waitBetweenTries": 12000
+    },
+    {
+      "id": "619d087b-7678-454a-8faf-66dc9fa1a3c5",
+      "name": "Write to Scripts",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        4480,
+        -160
+      ],
+      "parameters": {
+        "authentication": "serviceAccount",
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1JiX1HIDt5FyKzMCTi93a1cyA30iC9Hp1x-IUne64aBQ",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Scripts",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "title": "={{ $('Assemble Package').item.json.title }}",
+            "pillar": "={{ $('Assemble Package').item.json.pillar }}",
+            "script": "={{ $('Assemble Package').item.json.script }}",
+            "duration": "={{ $('Assemble Package').item.json.duration }}",
+            "music_mood": "={{ $('Assemble Package').item.json.music_mood }}",
+            "screen_recordings": "={{ $('Assemble Package').item.json.screen_recordings }}",
+            "status": "READY",
+            "created_date": "={{ $('Assemble Package').item.json.created_date }}"
+          },
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "credentials": {
+        "googleApi": {
+          "id": "p3tua2g2rrMr2QYg",
+          "name": "Z Content Engine"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 6,
+      "waitBetweenTries": 12000
+    },
+    {
+      "id": "e55b7959-66c8-45da-aa09-b134a76c6117",
+      "name": "Write to Captions",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        4704,
+        -160
+      ],
+      "parameters": {
+        "authentication": "serviceAccount",
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1JiX1HIDt5FyKzMCTi93a1cyA30iC9Hp1x-IUne64aBQ",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Captions",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "title": "={{ $('Assemble Package').item.json.title }}",
+            "caption": "={{ $('Assemble Package').item.json.caption }}",
+            "hashtags": "={{ $('Assemble Package').item.json.hashtags }}",
+            "first_comment": "={{ $('Assemble Package').item.json.first_comment }}",
+            "manychat_keyword": "={{ $('Assemble Package').item.json.manychat_keyword }}",
+            "status": "READY",
+            "created_date": "={{ $('Assemble Package').item.json.created_date }}"
+          },
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "credentials": {
+        "googleApi": {
+          "id": "p3tua2g2rrMr2QYg",
+          "name": "Z Content Engine"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 6,
+      "waitBetweenTries": 12000
+    },
+    {
+      "id": "6b36573d-bcc8-49e3-83be-52c3c891ecb8",
+      "name": "Remake: Parse Scrape",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2016,
+        560
+      ],
+      "parameters": {
+        "jsCode": "const items = $input.all();\nconst p = (items[0] && items[0].json) || {};\nconst ok = !!(p.caption || p.videoUrl || p.url);\nreturn [{ json: {\n  ok: ok,\n  source_url: $('Route Command').first().json.reelUrl,\n  username: p.ownerUsername || '',\n  caption: (p.caption || '').toString(),\n  views: p.videoViewCount || p.videoPlayCount || '',\n  likes: p.likesCount || '',\n  comments: p.commentsCount || '',\n  video_url: p.videoUrl || ''\n} }];"
+      }
+    },
+    {
+      "id": "b42b7f14-5ab6-4b98-8464-822983353566",
+      "name": "Remake: Scrape OK?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2240,
+        560
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "version": 2,
+            "leftValue": "",
+            "caseSensitive": true,
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.ok }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              },
+              "id": "condition-1783335991893-vokzqd3uz"
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "d1cb36a1-9352-4f15-b64f-a476a8808d04",
+      "name": "Remake: Download Video",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2688,
+        560
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $('Remake: Parse Scrape').first().json.video_url }}",
+        "options": {
+          "timeout": 120000,
+          "response": {
+            "response": {
+              "responseFormat": "file"
+            }
+          }
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "acb3ce74-721d-4d19-b742-a6c2e42ebb20",
+      "name": "Remake: Prepare Analysis",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2912,
+        560
+      ],
+      "parameters": {
+        "jsCode": "let b64 = '';\ntry {\n  const first = $input.first();\n  if (first.binary && first.binary.data) {\n    let buf = null;\n    try { buf = await this.helpers.getBinaryDataBuffer(0, 'data'); } catch (e1) {}\n    if (!buf) { try { buf = await $helpers.getBinaryDataBuffer(0, 'data'); } catch (e2) {} }\n    if (buf && buf.length > 0 && buf.length <= 14 * 1024 * 1024) b64 = buf.toString('base64');\n  }\n} catch (e) {}\nconst meta = $('Remake: Parse Scrape').first().json;\nlet analysisPrompt = 'You are deconstructing an Instagram reel so a creator can rebuild it in their own style. ';\nanalysisPrompt += b64 ? 'Watch the attached video carefully - every second of it.' : 'No video is available - analyze from the caption metadata only and leave unknown fields as empty strings.';\nanalysisPrompt += '\\n\\nREEL METADATA:\\nUsername: @' + meta.username + '\\nCaption: ' + meta.caption.substring(0, 800) + '\\nViews: ' + meta.views + ' | Likes: ' + meta.likes + ' | Comments: ' + meta.comments;\nanalysisPrompt += '\\n\\nOutput ONLY valid JSON (no markdown fences, no commentary) with exactly these keys:\\n- transcript: every spoken word in the video, verbatim\\n- on_screen_text: all text overlays in chronological order\\n- visual_structure: shot-by-shot description with approximate timings\\n- hook: what happens in the first 3 seconds (spoken + visual + on-screen text)\\n- cta: the call to action at the end\\n- topic_summary: 2 sentences - the core information/value this reel delivers\\n- key_facts: array of strings - every fact, claim, number or step mentioned';\nreturn [{ json: { hasVideo: !!b64, videoB64: b64, analysisPrompt: analysisPrompt } }];"
+      }
+    },
+    {
+      "id": "8b9a5900-7968-40ff-88c0-e4b033086ebf",
+      "name": "Remake: Parse Analysis",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3360,
+        560
+      ],
+      "parameters": {
+        "jsCode": "const resp = $json;\nlet text = '';\nif (resp.candidates && resp.candidates[0] && resp.candidates[0].content && resp.candidates[0].content.parts && resp.candidates[0].content.parts[0]) {\n  text = resp.candidates[0].content.parts[0].text || '';\n}\ntext = text.replace(/```json/g, '').replace(/```/g, '').trim();\nlet obj = {};\ntry { obj = JSON.parse(text); } catch (e) { const m = text.match(/\\{[\\s\\S]*\\}/); if (m) { try { obj = JSON.parse(m[0]); } catch (e2) {} } }\nconst meta = $('Remake: Parse Scrape').first().json;\nconst kf = Array.isArray(obj.key_facts) ? obj.key_facts.join(' | ') : (obj.key_facts || '');\nreturn [{ json: {\n  source_url: meta.source_url,\n  username: meta.username,\n  transcript: (obj.transcript || '').toString().substring(0, 2000),\n  on_screen_text: (obj.on_screen_text || '').toString().substring(0, 800),\n  visual_structure: (obj.visual_structure || '').toString().substring(0, 1500),\n  hook: (obj.hook || '').toString().substring(0, 400),\n  cta: (obj.cta || '').toString().substring(0, 300),\n  topic_summary: (obj.topic_summary || meta.caption.substring(0, 200)).toString().substring(0, 400),\n  key_facts: kf.substring(0, 1200)\n} }];"
+      }
+    },
+    {
+      "id": "2ddf4ecc-121e-423c-b847-4afad31740a6",
+      "name": "Remake: Read Brand Bible",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        3808,
+        560
+      ],
+      "parameters": {
+        "authentication": "serviceAccount",
+        "documentId": {
+          "__rl": true,
+          "value": "1JiX1HIDt5FyKzMCTi93a1cyA30iC9Hp1x-IUne64aBQ",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Brand_Bible",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "credentials": {
+        "googleApi": {
+          "id": "p3tua2g2rrMr2QYg",
+          "name": "Z Content Engine"
+        }
+      },
+      "alwaysOutputData": true,
+      "retryOnFail": true,
+      "maxTries": 6,
+      "waitBetweenTries": 12000
+    },
+    {
+      "id": "79d13b94-b835-4b11-ac17-e5965b76d0e1",
+      "name": "Remake: Build Script Prompt",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4032,
+        560
+      ],
+      "parameters": {
+        "jsCode": "const a = $('Remake: Parse Analysis').first().json;\nconst brand = $input.all();\nlet brandBible = brand.map(r => Object.values(r.json).filter(v => v && v.toString().trim()).join(' | ')).filter(l => l.trim()).join('\\n');\nif (!brandBible.trim()) brandBible = 'AI automation creator. Confident, factual, shows real systems. Audience: US/UK business owners who want AI automation but cannot build it.';\n\nlet prompt = 'You are a short-form video scriptwriter. Below is a complete deconstruction of a competitor’s Instagram reel. Rebuild THE SAME reel for my brand: keep the same information, the same facts, the same structure and pacing - but rewrite it 100% in MY voice per the brand bible. Never copy sentences verbatim.';\nprompt += '\\n\\n=== SOURCE REEL DECONSTRUCTION (@' + a.username + ') ===';\nprompt += '\\nTranscript: ' + a.transcript;\nprompt += '\\nOn-screen text: ' + a.on_screen_text;\nprompt += '\\nVisual structure: ' + a.visual_structure;\nprompt += '\\nHook: ' + a.hook;\nprompt += '\\nCTA: ' + a.cta;\nprompt += '\\nCore value: ' + a.topic_summary;\nprompt += '\\nKey facts (keep ALL of these): ' + a.key_facts;\nprompt += '\\n\\n=== MY BRAND BIBLE ===\\n' + brandBible;\nprompt += '\\n\\nIMPORTANT: keep every key fact from the source reel, but turn it into a single face-to-camera take.\\n\\nHOW HE FILMS: talking-head Instagram Reel, sitting in his parked car, looking straight into the camera. No B-roll, no graphics, no screen recordings, no editing tricks - only face, voice and words. He reads your script once and then says it naturally, so it must sound like talking, not reading.\\n\\nWRITE THE SCRIPT:\\n- 20-45 seconds spoken: 60-110 words, never more than 130.\\n- The first line IS the hook: the very first words out of his mouth, scroll-stopping within 3 seconds. No greeting, no \"hey guys\", no intro.\\n- ONE idea only. Give the real, specific insight or method (actual numbers, tool names, steps) - direct, zero fluff, like Nick Saraev.\\n- Simple everyday words, short sentences, written the way people actually talk. Explain any technical word in plain English.\\n- End on a memorable last line that makes them think, share or save it. Only add a CTA if it fits naturally (e.g. \"comment PROMPT and I\\'ll send it to you\").\\n- Never use: \"follow for more\", \"let me know what you think\", \"AI is the future\".\\n- Follow the voice and rules in the brand bible.\\n\\nOUTPUT FORMAT (plain text, exactly this, no JSON, no markdown):\\nHOOK:\\n[the first line he says]\\n\\nSCRIPT:\\n[everything he says from the first word to the last, including the hook line, one short thought per line]\\n\\nTOTAL ESTIMATED DURATION: [X seconds]\\nDELIVERY NOTE: [one short tip on energy / tone for this take]';\nreturn [{ json: { prompt: prompt } }];"
+      }
+    },
+    {
+      "id": "166b3179-5a92-4897-a5d3-9bde7edc4384",
+      "name": "Remake: Parse Script",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4480,
+        560
+      ],
+      "parameters": {
+        "jsCode": "let resp = $json;\nif (!(resp.content && resp.content[0]) && resp.candidates) {\n  const parts = (resp.candidates[0] && resp.candidates[0].content && resp.candidates[0].content.parts) || [];\n  resp = { content: [{ text: parts.filter(p => p.text && !p.thought).map(p => p.text).join('') }] };\n}\nlet scriptText = '';\nif (resp.content && resp.content[0] && resp.content[0].text) scriptText = resp.content[0].text.trim();\nelse scriptText = 'SCRIPT_ERROR: ' + JSON.stringify(resp).substring(0, 200);\n\nlet duration = '';\nconst dm = scriptText.match(/TOTAL ESTIMATED DURATION:\\s*(.+)/i);\nif (dm) duration = dm[1].trim();\nlet music = '';\nconst mm = scriptText.match(/MUSIC MOOD:\\s*(.+)/i);\nif (mm) music = mm[1].trim();\nlet screenRec = '';\nconst sr = scriptText.match(/KEY SCREEN RECORDINGS NEEDED:\\s*([\\s\\S]*)$/i);\nif (sr) screenRec = sr[1].trim().substring(0, 400);\n\nfunction esc(s) { return (s || '').toString().replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }\nfunction formatScript(raw) {\n  const lines = raw.replace(/\\r\\n/g, '\\n').split('\\n');\n  const out = [];\n  for (const line of lines) {\n    const t = line.trim();\n    if (!t) { out.push(''); continue; }\n    if (/^(SCENE\\s*\\d+|HOOK|CTA|SCRIPT)\\b/i.test(t)) {\n      out.push('');\n      out.push('🎬 <b>' + esc(t.replace(/:$/, '')) + '</b>');\n      continue;\n    }\n    let m;\n    if ((m = t.match(/^-?\\s*ON[- ]SCREEN TEXT\\s*:\\s*(.*)$/i))) out.push('   📝 <b>On-screen:</b> ' + esc(m[1]));\n    else if ((m = t.match(/^-?\\s*VOICEOVER\\s*:\\s*(.*)$/i))) out.push('   🎙 <b>Voiceover:</b> ' + esc(m[1]));\n    else if ((m = t.match(/^-?\\s*VISUAL\\s*:\\s*(.*)$/i))) out.push('   🎥 <b>Visual:</b> ' + esc(m[1]));\n    else if ((m = t.match(/^TOTAL ESTIMATED DURATION\\s*:\\s*(.*)$/i))) { out.push(''); out.push('⏱ <b>Duration:</b> ' + esc(m[1])); }\n    else if ((m = t.match(/^MUSIC MOOD\\s*:\\s*(.*)$/i))) out.push('🎵 <b>Music:</b> ' + esc(m[1]));\n    else if ((m = t.match(/^KEY SCREEN RECORDINGS NEEDED\\s*:\\s*(.*)$/i))) out.push('🖥 <b>Record before shooting:</b> ' + esc(m[1]));\n    else if ((m = t.match(/^DELIVERY NOTE\\s*:\\s*(.*)$/i))) out.push('🎭 <b>Delivery:</b> ' + esc(m[1]));\n    else out.push(esc(t));\n  }\n  return out.join('\\n').replace(/\\n{3,}/g, '\\n\\n').trim();\n}\n\nreturn [{ json: { script: scriptText, formatted_script: formatScript(scriptText), duration: duration, music_mood: music, screen_recordings: screenRec } }];"
+      }
+    },
+    {
+      "id": "fc0c0ca3-0d03-4a1a-b5fb-6ac96d4fe950",
+      "name": "Remake: Build Caption Prompt",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4928,
+        560
+      ],
+      "parameters": {
+        "jsCode": "const a = $('Remake: Parse Analysis').first().json;\nconst brand = $('Remake: Read Brand Bible').all();\nlet brandBible = brand.map(r => Object.values(r.json).filter(v => v && v.toString().trim()).join(' | ')).filter(l => l.trim()).join('\\n');\nif (!brandBible.trim()) brandBible = 'AI automation creator. Confident, factual, never salesy.';\n\nlet prompt = 'You are a social media copywriter for an AI automation creator on Instagram.\\n\\nREEL CONTENT:\\nTopic: ' + a.topic_summary + '\\nHook: ' + a.hook + '\\nKey facts: ' + a.key_facts.substring(0, 600);\nprompt += '\\n\\nBRAND / VOICE:\\n' + brandBible;\nprompt += '\\n\\nCAPTION STRUCTURE: hook line that creates curiosity -> 2-3 short lines of value -> CTA with a comment keyword -> line break -> hashtags.\\n\\nWrite the Instagram caption package. Output ONLY valid JSON (no markdown, no preamble) with exactly these keys:\\n{\\n\"caption\": \"the full caption\",\\n\"hashtags\": \"15-20 relevant hashtags separated by spaces, mixing large, medium and small tags\",\\n\"first_comment\": \"a question or statement to post as the first comment\",\\n\"manychat_keyword\": \"ONE all-caps keyword used in the CTA\"\\n}\\n\\nKeep the brand voice, never salesy.';\nreturn [{ json: { prompt: prompt } }];"
+      }
+    },
+    {
+      "id": "378a2bbd-6c89-4097-b7de-cf1b3e0c5e21",
+      "name": "Remake: Parse Caption",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        5376,
+        560
+      ],
+      "parameters": {
+        "jsCode": "const resp = $json;\nlet text = '';\nif (resp.candidates && resp.candidates[0] && resp.candidates[0].content && resp.candidates[0].content.parts && resp.candidates[0].content.parts[0]) {\n  text = resp.candidates[0].content.parts[0].text || '';\n}\ntext = text.replace(/```json/g, '').replace(/```/g, '').trim();\nlet obj = null;\ntry { obj = JSON.parse(text); } catch (e) {\n  const m = text.match(/\\{[\\s\\S]*\\}/);\n  if (m) { try { obj = JSON.parse(m[0]); } catch (e2) {} }\n}\nif (!obj) {\n  const capMatch = text.match(/\"caption\"\\s*:\\s*\"([\\s\\S]*?)\"\\s*,\\s*\"hashtags\"/) || text.match(/\"caption\"\\s*:\\s*\"([\\s\\S]*)/);\n  const rawCap = capMatch ? capMatch[1] : '';\n  obj = {\n    caption: rawCap ? rawCap.replace(/\\\\n/g, '\\n').replace(/\\\\\"/g, '\"') : '(caption generation failed - Gemini response was truncated or invalid, try /generate again)',\n    hashtags: '', first_comment: '', manychat_keyword: ''\n  };\n}\nreturn [{ json: {\n  caption: obj.caption || '(caption generation failed)',\n  hashtags: obj.hashtags || '',\n  first_comment: obj.first_comment || '',\n  manychat_keyword: obj.manychat_keyword || ''\n} }];"
+      }
+    },
+    {
+      "id": "7d0fc8b4-d93f-440c-9480-9317f3e654d7",
+      "name": "Remake: Assemble",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        5600,
+        560
+      ],
+      "parameters": {
+        "jsCode": "const a = $('Remake: Parse Analysis').first().json;\nconst s = $('Remake: Parse Script').first().json;\nconst cap = $json;\nconst today = new Date().toISOString().split('T')[0];\nconst title = ('REMAKE @' + (a.username || 'unknown') + ': ' + (a.topic_summary || '').substring(0, 60)).trim();\nreturn [{ json: {\n  title: title, pillar: 'Remake',\n  script: s.script, formatted_script: s.formatted_script, duration: s.duration, music_mood: s.music_mood, screen_recordings: s.screen_recordings,\n  caption: cap.caption, hashtags: cap.hashtags, first_comment: cap.first_comment, manychat_keyword: cap.manychat_keyword,\n  created_date: today, source_url: a.source_url\n} }];"
+      }
+    },
+    {
+      "id": "ea790620-762e-4550-a80d-4fbc9fdb2036",
+      "name": "Remake: Write Script",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        5824,
+        560
+      ],
+      "parameters": {
+        "authentication": "serviceAccount",
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1JiX1HIDt5FyKzMCTi93a1cyA30iC9Hp1x-IUne64aBQ",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Scripts",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "title": "={{ $json.title }}",
+            "pillar": "={{ $json.pillar }}",
+            "script": "={{ $json.script }}",
+            "duration": "={{ $json.duration }}",
+            "music_mood": "={{ $json.music_mood }}",
+            "screen_recordings": "={{ $json.screen_recordings }}",
+            "status": "READY",
+            "created_date": "={{ $json.created_date }}"
+          },
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "credentials": {
+        "googleApi": {
+          "id": "p3tua2g2rrMr2QYg",
+          "name": "Z Content Engine"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 6,
+      "waitBetweenTries": 12000
+    },
+    {
+      "id": "e7e7c323-2e94-4a09-ab6d-1825838255bd",
+      "name": "Remake: Write Caption",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        6048,
+        560
+      ],
+      "parameters": {
+        "authentication": "serviceAccount",
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1JiX1HIDt5FyKzMCTi93a1cyA30iC9Hp1x-IUne64aBQ",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Captions",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "title": "={{ $('Remake: Assemble').item.json.title }}",
+            "caption": "={{ $('Remake: Assemble').item.json.caption }}",
+            "hashtags": "={{ $('Remake: Assemble').item.json.hashtags }}",
+            "first_comment": "={{ $('Remake: Assemble').item.json.first_comment }}",
+            "manychat_keyword": "={{ $('Remake: Assemble').item.json.manychat_keyword }}",
+            "status": "READY",
+            "created_date": "={{ $('Remake: Assemble').item.json.created_date }}"
+          },
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "credentials": {
+        "googleApi": {
+          "id": "p3tua2g2rrMr2QYg",
+          "name": "Z Content Engine"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 6,
+      "waitBetweenTries": 12000
+    },
+    {
+      "id": "74524e02-c7fa-4afb-865f-44524ef456d2",
+      "name": "Gemini Idea",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2016,
+        -160
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=<REDACTED>",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "content-type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ contents: [{ parts: [{ text: $json.prompt }] }], generationConfig: { maxOutputTokens: 8192, temperature: 0.9, responseMimeType: 'application/json' } }) }}",
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "1a8b2860-7d93-4bef-bc63-947954df23e2",
+      "name": "Gemini Script",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2912,
+        -160
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=<REDACTED>",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "content-type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ contents: [{ parts: [{ text: $json.prompt }] }], generationConfig: { maxOutputTokens: 8192, temperature: 0.9 } }) }}",
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "efbe1dbb-abef-4474-8208-55fc0a576fcf",
+      "name": "Gemini Caption",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3584,
+        -160
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=<REDACTED>",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "content-type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ contents: [{ parts: [{ text: $json.prompt }] }], generationConfig: { maxOutputTokens: 4000, temperature: 0.8, responseMimeType: 'application/json', thinkingConfig: { thinkingBudget: 0 } } }) }}",
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "c0f5a6f6-3baf-4ff8-952e-fcd42ce1114f",
+      "name": "Remake: Apify Scrape",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1792,
+        560
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/apify~instagram-scraper/run-sync-get-dataset-items?token=<REDACTED>",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ directUrls: [$('Route Command').first().json.reelUrl], resultsType: 'posts', resultsLimit: 1, addParentData: false }) }}",
+        "options": {
+          "timeout": 300000
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "82312020-4a45-48a2-a56c-8354b3b4e355",
+      "name": "Remake: Gemini Analyze",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3136,
+        560
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=<REDACTED>",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "content-type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ contents: [{ parts: ($json.hasVideo ? [{ inline_data: { mime_type: 'video/mp4', data: $json.videoB64 } }] : []).concat([{ text: $json.analysisPrompt }]) }], generationConfig: { maxOutputTokens: 4000, temperature: 0.3, responseMimeType: 'application/json' } }) }}",
+        "options": {
+          "timeout": 180000
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "7e418629-e4cd-4464-bb73-f2ecbf81d14d",
+      "name": "Remake: Gemini Script",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        4256,
+        560
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=<REDACTED>",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "content-type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ contents: [{ parts: [{ text: $json.prompt }] }], generationConfig: { maxOutputTokens: 8192, temperature: 0.9 } }) }}",
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "e15d593f-bdad-44f1-9e38-233a83320cc7",
+      "name": "Remake: Gemini Caption",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        5152,
+        560
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=<REDACTED>",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "content-type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ contents: [{ parts: [{ text: $json.prompt }] }], generationConfig: { maxOutputTokens: 4000, temperature: 0.8, responseMimeType: 'application/json', thinkingConfig: { thinkingBudget: 0 } } }) }}",
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "56c5fe63-0621-40cf-a735-751aaebbf757",
+      "name": "Build Intel Report",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1680,
+        -320
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "function safeAll(name) { try { const r = $(name); return r ? r.all().filter(x => !(x.json && x.json.error)) : []; } catch (e) { return []; } }\nlet reels = safeAll('Read Competitor Reels');\nif (reels.length === 0) reels = safeAll('Check Intel: Read Reels');\nlet news = safeAll('Read AI News').filter(n => (n.json.headline || '') !== 'PARSE_ERROR');\nif (news.length === 0) news = safeAll('Check Intel: Read News').filter(n => (n.json.headline || '') !== 'PARSE_ERROR');\nconst cal = safeAll('Read Calendar');\nconst weekAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);\nconst recent = reels.filter(r => new Date(r.json.scraped_date) >= weekAgo).length;\nreturn [{ json: { intelMsg: reels.length + ' competitor reels (' + recent + ' from the last 7 days), ' + news.length + ' AI news items, ' + cal.length + ' past reels checked so nothing repeats.' } }];"
+      }
+    },
+    {
+      "id": "221f6a67-0f37-4ddb-98a8-c5e7c0783fea",
+      "name": "Report: Scraping",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1296,
+        -608
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Route Command').first().json.callback_url }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ type: 'progress', job_id: $('Route Command').first().json.job_id, stage: 'scrape', message: \"Today's \" + [$('Check Intel Freshness').first().json.reelsToday === 0 ? 'competitor reels' : '', $('Check Intel Freshness').first().json.newsToday === 0 ? 'AI news' : ''].filter(Boolean).join(' and ') + ' were missing, so the scrapers run first (1-3 minutes).' }) }}",
+        "options": {
+          "timeout": 20000
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "FI3R2oVGpWe1HooR",
+          "name": "Z Terminal Secret"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "359ea937-dcf9-45c3-908a-7bad7611d1be",
+      "name": "Report: Intel",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1792,
+        -320
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Route Command').first().json.callback_url }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ type: 'progress', job_id: $('Route Command').first().json.job_id, stage: 'intel', message: $json.intelMsg }) }}",
+        "options": {
+          "timeout": 20000
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "FI3R2oVGpWe1HooR",
+          "name": "Z Terminal Secret"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "79dbdecb-b57f-4435-b40b-ad68b5ea4917",
+      "name": "Report: Idea",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2688,
+        -320
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Route Command').first().json.callback_url }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ type: 'progress', job_id: $('Route Command').first().json.job_id, stage: 'idea', message: $('Parse Idea').first().json.title + ' · ' + $('Parse Idea').first().json.pillar + ($('Parse Idea').first().json.estimated_virality ? ' · ' + $('Parse Idea').first().json.estimated_virality + ' virality' : '') }) }}",
+        "options": {
+          "timeout": 20000
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "FI3R2oVGpWe1HooR",
+          "name": "Z Terminal Secret"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "4e321a3a-b8df-4079-9fb3-e6761deab1ef",
+      "name": "Report: Idea Failed",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2688,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Route Command').first().json.callback_url }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ type: 'failed', job_id: $('Route Command').first().json.job_id, message: 'The idea step came back unreadable (the model call failed or returned bad JSON). Try again.' }) }}",
+        "options": {
+          "timeout": 20000
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "FI3R2oVGpWe1HooR",
+          "name": "Z Terminal Secret"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "438cdbc9-1caa-4422-98db-6ea8171a631f",
+      "name": "Report: Script",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3360,
+        -320
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Route Command').first().json.callback_url }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ type: 'progress', job_id: $('Route Command').first().json.job_id, stage: 'script', message: 'Script written' + ($('Parse Script').first().json.duration ? ' (' + $('Parse Script').first().json.duration + ')' : '') + '. Writing the caption package.' }) }}",
+        "options": {
+          "timeout": 20000
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "FI3R2oVGpWe1HooR",
+          "name": "Z Terminal Secret"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "b5042924-3b84-4224-bbb1-7b8bef1c45fa",
+      "name": "Report: Done",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        5152,
+        -160
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Route Command').first().json.callback_url }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ type: 'done', kind: 'content', job_id: $('Route Command').first().json.job_id, reel: Object.assign({}, $('Assemble Package').first().json, { kind: 'generate', formatted_script: undefined }) }) }}",
+        "options": {
+          "timeout": 20000
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "FI3R2oVGpWe1HooR",
+          "name": "Z Terminal Secret"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "d1513145-12de-44d4-be7a-74bf338d8b67",
+      "name": "Report: Scraped",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2464,
+        560
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Route Command').first().json.callback_url }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ type: 'progress', job_id: $('Route Command').first().json.job_id, stage: 'scraped', message: '@' + ($('Remake: Parse Scrape').first().json.username || 'unknown') + ' · ' + [$('Remake: Parse Scrape').first().json.views ? $('Remake: Parse Scrape').first().json.views + ' views' : '', $('Remake: Parse Scrape').first().json.likes ? $('Remake: Parse Scrape').first().json.likes + ' likes' : '', $('Remake: Parse Scrape').first().json.comments ? $('Remake: Parse Scrape').first().json.comments + ' comments' : ''].filter(Boolean).join(' · ') }) }}",
+        "options": {
+          "timeout": 20000
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "FI3R2oVGpWe1HooR",
+          "name": "Z Terminal Secret"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "986af8ec-c2d3-4a04-93c5-889f0a9828e7",
+      "name": "Report: Scrape Failed",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2464,
+        720
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Route Command').first().json.callback_url }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ type: 'failed', job_id: $('Route Command').first().json.job_id, message: 'Apify could not scrape that reel. Check it is a public Instagram reel and try again.' }) }}",
+        "options": {
+          "timeout": 20000
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "FI3R2oVGpWe1HooR",
+          "name": "Z Terminal Secret"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "7665b003-342b-455f-9024-d77254ff1f7c",
+      "name": "Report: Analyzed",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3584,
+        560
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Route Command').first().json.callback_url }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ type: 'progress', job_id: $('Route Command').first().json.job_id, stage: 'analyzed', message: ($('Remake: Prepare Analysis').first().json.hasVideo ? 'Watched the video. ' : 'The video could not be downloaded, so this works from the caption only. ') + ($('Remake: Parse Analysis').first().json.topic_summary || '') }) }}",
+        "options": {
+          "timeout": 20000
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "FI3R2oVGpWe1HooR",
+          "name": "Z Terminal Secret"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "88b07cd4-95a0-4ac8-bc4d-89766d26f7f1",
+      "name": "Report: Remake Script",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        4704,
+        560
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Route Command').first().json.callback_url }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ type: 'progress', job_id: $('Route Command').first().json.job_id, stage: 'script', message: 'Rewritten in your voice' + ($('Remake: Parse Script').first().json.duration ? ' (' + $('Remake: Parse Script').first().json.duration + ')' : '') + '. Writing the caption package.' }) }}",
+        "options": {
+          "timeout": 20000
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "FI3R2oVGpWe1HooR",
+          "name": "Z Terminal Secret"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "d695c91d-7ed0-473f-81b8-f2ec59a918a5",
+      "name": "Report: Remake Done",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        6496,
+        560
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Route Command').first().json.callback_url }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ type: 'done', kind: 'content', job_id: $('Route Command').first().json.job_id, reel: Object.assign({}, $('Remake: Assemble').first().json, { kind: 'remake', formatted_script: undefined, analysis: Object.assign({}, $('Remake: Parse Analysis').first().json, { views: $('Remake: Parse Scrape').first().json.views, likes: $('Remake: Parse Scrape').first().json.likes, comments: $('Remake: Parse Scrape').first().json.comments }) }) }) }}",
+        "options": {
+          "timeout": 20000
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "FI3R2oVGpWe1HooR",
+          "name": "Z Terminal Secret"
+        }
+      },
+      "onError": "continueRegularOutput"
+    }
+  ],
+  "connections": {
+    "Terminal Request": {
+      "main": [
+        [
+          {
+            "node": "Route Command",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route Command": {
+      "main": [
+        [
+          {
+            "node": "Is Remake?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is Remake?": {
+      "main": [
+        [
+          {
+            "node": "Remake: Apify Scrape",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Check Intel: Read Reels",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Intel: Read Reels": {
+      "main": [
+        [
+          {
+            "node": "Check Intel: Read News",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Intel: Read News": {
+      "main": [
+        [
+          {
+            "node": "Check Intel Freshness",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Intel Freshness": {
+      "main": [
+        [
+          {
+            "node": "Intel Fresh?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Intel Fresh?": {
+      "main": [
+        [
+          {
+            "node": "Read Brand Bible",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Report: Scraping",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Report: Scraping": {
+      "main": [
+        [
+          {
+            "node": "Need Reels Scrape?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Need Reels Scrape?": {
+      "main": [
+        [
+          {
+            "node": "Run Instagram Scraper",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Need News Scrape?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run Instagram Scraper": {
+      "main": [
+        [
+          {
+            "node": "Need News Scrape?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Need News Scrape?": {
+      "main": [
+        [
+          {
+            "node": "Run News Researcher",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Read Competitor Reels",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run News Researcher": {
+      "main": [
+        [
+          {
+            "node": "Read Competitor Reels",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Competitor Reels": {
+      "main": [
+        [
+          {
+            "node": "Read AI News",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read AI News": {
+      "main": [
+        [
+          {
+            "node": "Read Brand Bible",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Brand Bible": {
+      "main": [
+        [
+          {
+            "node": "Read Calendar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Calendar": {
+      "main": [
+        [
+          {
+            "node": "Build Intel Report",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Intel Report": {
+      "main": [
+        [
+          {
+            "node": "Report: Intel",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Report: Intel": {
+      "main": [
+        [
+          {
+            "node": "Build Idea Prompt",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Idea Prompt": {
+      "main": [
+        [
+          {
+            "node": "Gemini Idea",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini Idea": {
+      "main": [
+        [
+          {
+            "node": "Parse Idea",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Idea": {
+      "main": [
+        [
+          {
+            "node": "Idea OK?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Idea OK?": {
+      "main": [
+        [
+          {
+            "node": "Report: Idea",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Report: Idea Failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Report: Idea": {
+      "main": [
+        [
+          {
+            "node": "Build Script Prompt",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Script Prompt": {
+      "main": [
+        [
+          {
+            "node": "Gemini Script",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini Script": {
+      "main": [
+        [
+          {
+            "node": "Parse Script",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Script": {
+      "main": [
+        [
+          {
+            "node": "Report: Script",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Report: Script": {
+      "main": [
+        [
+          {
+            "node": "Build Caption Prompt",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Caption Prompt": {
+      "main": [
+        [
+          {
+            "node": "Gemini Caption",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini Caption": {
+      "main": [
+        [
+          {
+            "node": "Parse Caption",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Caption": {
+      "main": [
+        [
+          {
+            "node": "Assemble Package",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Assemble Package": {
+      "main": [
+        [
+          {
+            "node": "Write to Calendar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write to Calendar": {
+      "main": [
+        [
+          {
+            "node": "Write to Scripts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write to Scripts": {
+      "main": [
+        [
+          {
+            "node": "Write to Captions",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write to Captions": {
+      "main": [
+        [
+          {
+            "node": "Report: Done",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Remake: Apify Scrape": {
+      "main": [
+        [
+          {
+            "node": "Remake: Parse Scrape",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Remake: Parse Scrape": {
+      "main": [
+        [
+          {
+            "node": "Remake: Scrape OK?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Remake: Scrape OK?": {
+      "main": [
+        [
+          {
+            "node": "Report: Scraped",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Report: Scrape Failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Report: Scraped": {
+      "main": [
+        [
+          {
+            "node": "Remake: Download Video",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Remake: Download Video": {
+      "main": [
+        [
+          {
+            "node": "Remake: Prepare Analysis",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Remake: Prepare Analysis": {
+      "main": [
+        [
+          {
+            "node": "Remake: Gemini Analyze",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Remake: Gemini Analyze": {
+      "main": [
+        [
+          {
+            "node": "Remake: Parse Analysis",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Remake: Parse Analysis": {
+      "main": [
+        [
+          {
+            "node": "Report: Analyzed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Report: Analyzed": {
+      "main": [
+        [
+          {
+            "node": "Remake: Read Brand Bible",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Remake: Read Brand Bible": {
+      "main": [
+        [
+          {
+            "node": "Remake: Build Script Prompt",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Remake: Build Script Prompt": {
+      "main": [
+        [
+          {
+            "node": "Remake: Gemini Script",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Remake: Gemini Script": {
+      "main": [
+        [
+          {
+            "node": "Remake: Parse Script",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Remake: Parse Script": {
+      "main": [
+        [
+          {
+            "node": "Report: Remake Script",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Report: Remake Script": {
+      "main": [
+        [
+          {
+            "node": "Remake: Build Caption Prompt",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Remake: Build Caption Prompt": {
+      "main": [
+        [
+          {
+            "node": "Remake: Gemini Caption",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Remake: Gemini Caption": {
+      "main": [
+        [
+          {
+            "node": "Remake: Parse Caption",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Remake: Parse Caption": {
+      "main": [
+        [
+          {
+            "node": "Remake: Assemble",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Remake: Assemble": {
+      "main": [
+        [
+          {
+            "node": "Remake: Write Script",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Remake: Write Script": {
+      "main": [
+        [
+          {
+            "node": "Remake: Write Caption",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Remake: Write Caption": {
+      "main": [
+        [
+          {
+            "node": "Report: Remake Done",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataErrorExecution": "all",
+    "saveDataSuccessExecution": "all",
+    "saveManualExecutions": true,
+    "callerPolicy": "workflowsFromSameOwner"
+  }
+}

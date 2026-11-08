@@ -1,0 +1,343 @@
+{
+  "name": "Z Terminal — Backfill",
+  "nodes": [
+    {
+      "id": "5c3a96bb-3275-413c-995b-4ed91fb32312",
+      "name": "Run Once",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "352f0f34-d589-4f04-b20c-e2dbbf7bf497",
+      "name": "Read Scripts",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        220,
+        0
+      ],
+      "parameters": {
+        "authentication": "serviceAccount",
+        "documentId": {
+          "__rl": true,
+          "value": "1JiX1HIDt5FyKzMCTi93a1cyA30iC9Hp1x-IUne64aBQ",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Scripts",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "credentials": {
+        "googleApi": {
+          "id": "p3tua2g2rrMr2QYg",
+          "name": "Z Content Engine"
+        }
+      },
+      "executeOnce": true,
+      "alwaysOutputData": true,
+      "retryOnFail": true,
+      "maxTries": 4,
+      "waitBetweenTries": 10000
+    },
+    {
+      "id": "b84f1a48-0ed2-42bf-ba24-b957196e663d",
+      "name": "Read Captions",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        440,
+        0
+      ],
+      "parameters": {
+        "authentication": "serviceAccount",
+        "documentId": {
+          "__rl": true,
+          "value": "1JiX1HIDt5FyKzMCTi93a1cyA30iC9Hp1x-IUne64aBQ",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Captions",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "credentials": {
+        "googleApi": {
+          "id": "p3tua2g2rrMr2QYg",
+          "name": "Z Content Engine"
+        }
+      },
+      "executeOnce": true,
+      "alwaysOutputData": true,
+      "retryOnFail": true,
+      "maxTries": 4,
+      "waitBetweenTries": 10000
+    },
+    {
+      "id": "9ac778d6-82fe-43a8-9c7f-558a0e2b683a",
+      "name": "Read Calendar",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        660,
+        0
+      ],
+      "parameters": {
+        "authentication": "serviceAccount",
+        "documentId": {
+          "__rl": true,
+          "value": "1JiX1HIDt5FyKzMCTi93a1cyA30iC9Hp1x-IUne64aBQ",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Weekly_Content_Calendar",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "credentials": {
+        "googleApi": {
+          "id": "p3tua2g2rrMr2QYg",
+          "name": "Z Content Engine"
+        }
+      },
+      "executeOnce": true,
+      "alwaysOutputData": true,
+      "retryOnFail": true,
+      "maxTries": 4,
+      "waitBetweenTries": 10000
+    },
+    {
+      "id": "d7ad8df5-fd6f-48e2-8374-19486587be9b",
+      "name": "Build Reels",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        880,
+        0
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// Join Scripts + Captions + Calendar rows by title into terminal reels.\nconst norm = s => String(s || '').trim().toLowerCase();\nconst rows = name => $(name).all().map(i => i.json).filter(r => r && r.title);\nconst caps = {}; for (const c of rows('Read Captions')) caps[norm(c.title)] = c;\nconst cal = {}; for (const c of rows('Read Calendar')) cal[norm(c.title)] = c;\nconst reels = rows('Read Scripts').map(s => {\n  const c = caps[norm(s.title)] || {}, k = cal[norm(s.title)] || {};\n  return {\n    kind: s.pillar === 'Remake' ? 'remake' : 'generate', title: s.title, pillar: s.pillar || k.pillar || '',\n    hook: k.hook || '', angle: k.angle || '', inspiration: k.inspiration || '',\n    estimated_virality: k.estimated_virality || '', recording_difficulty: k.recording_difficulty || '',\n    script: s.script || '', duration: s.duration || '',\n    caption: c.caption || '', hashtags: c.hashtags || '', first_comment: c.first_comment || '', manychat_keyword: c.manychat_keyword || '',\n    created_date: s.created_date || k.assigned_date || '',\n  };\n});\nreturn [{ json: { type: 'import', kind: 'content', ref: 'backfill:' + $execution.id + ':reels', reels } }];"
+      }
+    },
+    {
+      "id": "d3033a89-9ec8-426b-8684-2be0612ed559",
+      "name": "Import Reels",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1100,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "=https://zaid.agency/terminal/api/hook",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json) }}",
+        "options": {
+          "timeout": 20000
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "FI3R2oVGpWe1HooR",
+          "name": "Z Terminal Secret"
+        }
+      }
+    },
+    {
+      "id": "59ceaeaa-2fe8-4f37-b994-8e383f7f374c",
+      "name": "Read Leads Sent",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1320,
+        0
+      ],
+      "parameters": {
+        "authentication": "serviceAccount",
+        "documentId": {
+          "__rl": true,
+          "value": "1xZ5atuzL-CaJGtQ4ynx1VRCMzaAwSM_lo25v7klCWiA",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "sent",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "credentials": {
+        "googleApi": {
+          "id": "UwpwQwy6c5oG3ZQl",
+          "name": "Google Sheets account"
+        }
+      },
+      "executeOnce": true,
+      "alwaysOutputData": true,
+      "retryOnFail": true,
+      "maxTries": 4,
+      "waitBetweenTries": 10000
+    },
+    {
+      "id": "fc81e4d3-889e-47b9-b5b8-99caeac42a38",
+      "name": "Build Lead Chunks",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1540,
+        0
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// Every lead the Telegram bot ever sent, 400 per request. They arrive as \"New\" with no script.\nconst rows = $('Read Leads Sent').all().map(i => i.json).filter(r => r && r.place_id);\nconst ref = 'backfill:' + $execution.id + ':leads';\nconst out = [];\nfor (let i = 0; i < rows.length; i += 400) {\n  out.push({ json: { type: 'import', kind: 'leads', ref, leads: rows.slice(i, i + 400).map(r => ({\n    place_id: r.place_id, name: r.name, category: r.category, area: r.area, phone: r.phone, website: r.website,\n    city: r.city, niche: r.niche, date: r.date, pitch: { status: 'skipped' },\n  })) } });\n}\nreturn out.length ? out : [{ json: { type: 'import', kind: 'leads', ref, leads: [] } }];"
+      }
+    },
+    {
+      "id": "d6977bf7-99be-492e-9e16-ea0b2818eb88",
+      "name": "Import Leads",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1760,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "=https://zaid.agency/terminal/api/hook",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json) }}",
+        "options": {
+          "timeout": 20000,
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 1000
+            }
+          }
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "FI3R2oVGpWe1HooR",
+          "name": "Z Terminal Secret"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Run Once": {
+      "main": [
+        [
+          {
+            "node": "Read Scripts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Scripts": {
+      "main": [
+        [
+          {
+            "node": "Read Captions",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Captions": {
+      "main": [
+        [
+          {
+            "node": "Read Calendar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Calendar": {
+      "main": [
+        [
+          {
+            "node": "Build Reels",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Reels": {
+      "main": [
+        [
+          {
+            "node": "Import Reels",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Import Reels": {
+      "main": [
+        [
+          {
+            "node": "Read Leads Sent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Leads Sent": {
+      "main": [
+        [
+          {
+            "node": "Build Lead Chunks",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Lead Chunks": {
+      "main": [
+        [
+          {
+            "node": "Import Leads",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataErrorExecution": "all",
+    "saveDataSuccessExecution": "all",
+    "saveManualExecutions": true,
+    "callerPolicy": "workflowsFromSameOwner"
+  }
+}

@@ -1,0 +1,938 @@
+{
+  "name": "Z Terminal — Leads Engine",
+  "nodes": [
+    {
+      "id": "52dc6344-581c-4a61-9a6a-3b186b49799a",
+      "name": "Terminal Request",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        200
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "z-terminal-leads",
+        "authentication": "headerAuth",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "webhookId": "e650493b-2639-49e5-836c-aa12dfe97791",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "FI3R2oVGpWe1HooR",
+          "name": "Z Terminal Secret"
+        }
+      }
+    },
+    {
+      "id": "ab3931f4-5d09-4b1a-93a3-a3a622846f59",
+      "name": "Parse Request",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        200
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// Everything the terminal sent: job id, where to report, what to search, filters.\nconst b = $input.first().json.body || {};\nif (!b.job_id || !b.callback_url) return [];\nconst f = b.filters || {};\nconst settings = {\n  minStars: Number(f.minStars) || 0,\n  maxStars: f.maxStars == null ? 5 : Number(f.maxStars),\n  minReviews: Number(f.minReviews) || 0,\n  website: ['yes', 'no', 'any'].includes(f.website) ? f.website : 'any',\n  scrape: f.scrape === 'off' ? 'off' : 'on',\n};\nconst niche = String(b.niche || '').trim();\nconst city = String(b.city || '').trim();\nconst count = Math.max(1, Math.min(60, Math.round(Number(b.count) || 20)));\nreturn [{ json: {\n  job_id: String(b.job_id), callback_url: String(b.callback_url),\n  niche, city, count, pitch: b.pitch !== false, settings,\n  command: 'terminal', query: niche + ' in ' + city,\n} }];"
+      }
+    },
+    {
+      "id": "1e457f80-7f45-47a1-9643-85d89e3ada5f",
+      "name": "Usage Row (LG)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        420
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const f = new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false});\nconst p = f.formatToParts(new Date()).reduce((o,x)=>{o[x.type]=x.value;return o;},{});\nconst date = p.year+'-'+p.month+'-'+p.day+' '+p.hour+':'+p.minute;\nconst month = p.year+'-'+p.month;\nreturn [{ json: { date, month, source:'leadsgen', calls: 3 } }];"
+      }
+    },
+    {
+      "id": "2fa4f979-9066-4e88-8d1e-570aa85de94d",
+      "name": "Log API Usage",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        660,
+        420
+      ],
+      "parameters": {
+        "authentication": "serviceAccount",
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "1VkvLltBkewKGzZ1symu85q82W5ejOR6JCLOqM2j0-qk",
+          "cachedResultName": "Cold Email Sheet"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "ApiUsage",
+          "cachedResultName": "ApiUsage"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "credentials": {
+        "googleApi": {
+          "id": "UwpwQwy6c5oG3ZQl",
+          "name": "Google Sheets account"
+        }
+      },
+      "continueOnFail": true
+    },
+    {
+      "parameters": {
+        "authentication": "serviceAccount",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "1xZ5atuzL-CaJGtQ4ynx1VRCMzaAwSM_lo25v7klCWiA",
+          "cachedResultName": "Leads Sent"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "sent",
+          "cachedResultName": "sent"
+        },
+        "options": {}
+      },
+      "id": "78b8ec8f-1f00-4763-a51b-db865c926bed",
+      "name": "Read Sent Sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        440,
+        200
+      ],
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleApi": {
+          "id": "UwpwQwy6c5oG3ZQl",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const p = $('Parse Request').first().json;\n// How many leads the terminal asked for (Google gives at most 60 per search: 3 pages of 20).\nconst TARGET = Math.max(1, Math.min(60, Number(p.count) || 20));\nconst S = p.settings || { minStars: 0, maxStars: 5, minReviews: 0, website: 'any', scrape: 'on' };\n\n// Global dedup: every place_id already recorded in the \"sent\" tab\nconst existing = new Set(\n  $input.all()\n    .map(i => i.json && i.json.place_id)\n    .filter(Boolean)\n    .map(String)\n);\n\nconst API_KEY = '<REDACTED>';\nconst FIELD_MASK = 'places.id,places.displayName,places.primaryType,places.formattedAddress,places.nationalPhoneNumber,places.internationalPhoneNumber,places.websiteUri,places.rating,places.userRatingCount,nextPageToken';\n\nconst prettify = (s) => (s || '').replace(/_/g, ' ').replace(/\\b\\w/g, c => c.toUpperCase());\nconst H = (this && this.helpers && this.helpers.httpRequest) ? this.helpers : $helpers;\n\nconst digits = (s) => String(s || '').replace(/\\D/g, '');\n// Two numbers are \"the same\" if their last 7-9 digits agree (ignores +44 vs 0 prefixes)\nconst sameNum = (a, b) => {\n  const x = digits(a), y = digits(b);\n  if (!x || !y) return false;\n  const t = Math.min(x.length, y.length, 9);\n  return t >= 7 && x.slice(-t) === y.slice(-t);\n};\n\nasync function fetchSite(url) {\n  try {\n    const html = await H.httpRequest({\n      method: 'GET',\n      url,\n      timeout: 5000,\n      json: false,\n      headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36' },\n    });\n    return String(html).slice(0, 400000);\n  } catch (e) {\n    return '';\n  }\n}\n\nfunction findSitePhone(html, googlePhone) {\n  if (!html) return '';\n  // tel: links are the most reliable source of a site's real number\n  const tel = html.match(/href=[\"']tel:([+\\d][\\d\\s().\\-]{6,20})[\"']/i);\n  if (tel) return tel[1].trim();\n  const cands = html.match(/\\+?\\d[\\d\\s().\\-]{7,18}\\d/g) || [];\n  // prefer a candidate matching Google's number\n  for (const c of cands) {\n    const d = digits(c);\n    if (d.length >= 8 && d.length <= 15 && sameNum(c, googlePhone)) return c.trim();\n  }\n  // otherwise first plausible phone-looking string\n  for (const c of cands) {\n    const d = digits(c);\n    const t = c.trim();\n    if (t.includes('.')) continue; // page JS artifacts like 0.70710678 or coordinate strings\n    if (d.length >= 9 && d.length <= 15 && (t.startsWith('+') || t.startsWith('0'))) return t;\n  }\n  return '';\n}\n\nfunction passesFilters(pl) {\n  const rating = typeof pl.rating === 'number' ? pl.rating : null;\n  const reviews = typeof pl.userRatingCount === 'number' ? pl.userRatingCount : 0;\n  if (S.minStars > 0 && (rating === null || rating < S.minStars)) return false;\n  if (S.maxStars < 5 && rating !== null && rating > S.maxStars) return false;\n  if (S.minReviews > 0 && reviews < S.minReviews) return false;\n  if (S.website === 'yes' && !pl.websiteUri) return false;\n  if (S.website === 'no' && pl.websiteUri) return false;\n  return true;\n}\n\nconst survivors = [];\nconst seen = new Set();\nlet pageToken = null;\n\n// One searchText call returns up to 20 places as a single billable event.\n// Only follow pageToken when fewer than 20 survive filters. Cap 3 pages.\nfor (let page = 0; page < 3 && survivors.length < TARGET; page++) {\n  const body = { textQuery: p.query, pageSize: 20 };\n  if (pageToken) body.pageToken = pageToken;\n\n  let resp;\n  try {\n    resp = await H.httpRequest({\n      method: 'POST',\n      url: 'https://places.googleapis.com/v1/places:searchText',\n      headers: {\n        'Content-Type': 'application/json',\n        'X-Goog-Api-Key': API_KEY,\n        'X-Goog-FieldMask': FIELD_MASK,\n      },\n      body,\n      json: true,\n    });\n  } catch (e) {\n    break;\n  }\n\n  const places = (resp && resp.places) || [];\n  for (const pl of places) {\n    const id = pl.id;\n    if (!id || existing.has(String(id)) || seen.has(id)) continue;\n    // international format (+44 ...) preferred, matching what Maps shows\n    const phone = pl.internationalPhoneNumber || pl.nationalPhoneNumber || '';\n    if (!phone) continue; // drop anything with no phone\n    if (!passesFilters(pl)) continue;\n    seen.add(id);\n    survivors.push({\n      place_id: id,\n      name: (pl.displayName && pl.displayName.text) || '',\n      category: prettify(pl.primaryType),\n      area: pl.formattedAddress || '',\n      phone,\n      site_phone: '',\n      phone_match: false,\n      rating: typeof pl.rating === 'number' ? pl.rating : '',\n      reviews: typeof pl.userRatingCount === 'number' ? pl.userRatingCount : 0,\n      website: pl.websiteUri || '',\n      city: p.city,\n      niche: p.niche,\n      command: p.command,\n      date: new Date().toISOString(),\n    });\n    if (survivors.length >= TARGET) break;\n  }\n\n  pageToken = (resp && resp.nextPageToken) || null;\n  if (!pageToken) break;\n  await new Promise(r => setTimeout(r, 1500)); // let the next pageToken activate\n}\n\n// Verify phones against each lead's own website (parallel, 5s timeout each)\nif (S.scrape === 'on') {\n  await Promise.all(survivors.map(async (s) => {\n    if (!s.website) return;\n    const html = await fetchSite(s.website);\n    const sp = findSitePhone(html, s.phone);\n    if (sp) {\n      s.site_phone = sp;\n      s.phone_match = sameNum(sp, s.phone);\n    }\n  }));\n}\n\n// what goes into the sheet's phone column\nfor (const s of survivors) {\n  s.phone_sheet = s.phone + (s.site_phone && !s.phone_match ? ' | site: ' + s.site_phone : '');\n}\n\nif (survivors.length === 0) {\n  return [{ json: { empty: true, city: p.city, niche: p.niche, command: p.command } }];\n}\n\nreturn survivors.map(s => ({ json: s }));"
+      },
+      "id": "6965fa7f-bfbd-4d72-b3d3-c6628891bd8b",
+      "name": "Fetch & Dedupe",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        660,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "loose"
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "l1",
+              "leftValue": "={{ $json.place_id }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "df2b6b21-fd85-4949-8f84-891b6c49b4d7",
+      "name": "Has Leads?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        880,
+        200
+      ]
+    },
+    {
+      "id": "6e9ee494-cafd-46cb-ae45-8548f53263dc",
+      "name": "Report: No Leads",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1100,
+        400
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Parse Request').first().json.callback_url }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ type: 'done', kind: 'leads', job_id: $('Parse Request').first().json.job_id, niche: $('Parse Request').first().json.niche, city: $('Parse Request').first().json.city, leads: [], message: 'No new businesses with a phone number matched ' + $('Parse Request').first().json.query + '. Try another niche or city, or relax the filters.' }) }}",
+        "options": {
+          "timeout": 20000
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "FI3R2oVGpWe1HooR",
+          "name": "Z Terminal Secret"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "authentication": "serviceAccount",
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "1xZ5atuzL-CaJGtQ4ynx1VRCMzaAwSM_lo25v7klCWiA",
+          "cachedResultName": "Leads Sent"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "sent",
+          "cachedResultName": "sent"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "place_id": "={{ $json.place_id }}",
+            "name": "={{ $json.name }}",
+            "category": "={{ $json.category }}",
+            "area": "={{ $json.area }}",
+            "phone": "={{ $json.phone_sheet || $json.phone }}",
+            "website": "={{ $json.website }}",
+            "city": "={{ $json.city }}",
+            "niche": "={{ $json.niche }}",
+            "command": "={{ $json.command }}",
+            "date": "={{ $json.date }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "place_id",
+              "type": "string",
+              "display": true,
+              "required": false,
+              "displayName": "place_id",
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "name",
+              "type": "string",
+              "display": true,
+              "required": false,
+              "displayName": "name",
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "category",
+              "type": "string",
+              "display": true,
+              "required": false,
+              "displayName": "category",
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "area",
+              "type": "string",
+              "display": true,
+              "required": false,
+              "displayName": "area",
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "phone",
+              "type": "string",
+              "display": true,
+              "required": false,
+              "displayName": "phone",
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "website",
+              "type": "string",
+              "display": true,
+              "required": false,
+              "displayName": "website",
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "city",
+              "type": "string",
+              "display": true,
+              "required": false,
+              "displayName": "city",
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "niche",
+              "type": "string",
+              "display": true,
+              "required": false,
+              "displayName": "niche",
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "command",
+              "type": "string",
+              "display": true,
+              "required": false,
+              "displayName": "command",
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "date",
+              "type": "string",
+              "display": true,
+              "required": false,
+              "displayName": "date",
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "id": "b3728a1f-86c2-4229-ac0d-1b0579871066",
+      "name": "Append Sent",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1100,
+        200
+      ],
+      "credentials": {
+        "googleApi": {
+          "id": "UwpwQwy6c5oG3ZQl",
+          "name": "Google Sheets account"
+        }
+      },
+      "continueOnFail": true
+    },
+    {
+      "id": "d7ecb58b-a13a-439e-808e-4b3cb09516f7",
+      "name": "Prep Review Batch",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1320,
+        200
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// Group the new leads into chunks of 20 for the reviews scraper (Apify's sync call caps at 5 minutes),\n// and write the summary line the terminal shows for the search step.\nconst leads = $('Fetch & Dedupe').all().map(i => i.json).filter(l => l.place_id);\nconst ids = leads.map(l => l.place_id);\nconst chunks = [];\nfor (let i = 0; i < ids.length; i += 20) chunks.push(ids.slice(i, i + 20));\nconst S = $('Parse Request').first().json.settings;\nconst checked = leads.filter(l => l.site_phone).length;\nconst matched = leads.filter(l => l.phone_match).length;\nlet summary = 'Found ' + leads.length + ' new business' + (leads.length === 1 ? '' : 'es') + ' with a phone number';\nif (S.scrape === 'on') {\n  summary += '; ' + matched + ' number' + (matched === 1 ? '' : 's') + ' confirmed on their own website';\n  if (checked > matched) summary += ', ' + (checked - matched) + ' website' + (checked - matched === 1 ? ' shows' : 's show') + ' a different number';\n}\nreturn [{ json: { chunks, count: leads.length, summary: summary + '.' } }];"
+      }
+    },
+    {
+      "id": "1e9b9ed3-81ca-416f-b0b0-13f49dde0d43",
+      "name": "Report: Search",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1540,
+        200
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Parse Request').first().json.callback_url }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ type: 'progress', job_id: $('Parse Request').first().json.job_id, stage: 'search', message: $json.summary }) }}",
+        "options": {
+          "timeout": 20000
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "FI3R2oVGpWe1HooR",
+          "name": "Z Terminal Secret"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "8332eea1-b1ed-4141-ae76-2aaadd5521ac",
+      "name": "Scripts On?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1760,
+        200
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "ba4699ae-7ba9-4729-84bc-dc86b25aa816",
+              "leftValue": "={{ $('Parse Request').first().json.pitch }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "c3738057-3f2a-4608-b8f1-b6d53289c606",
+      "name": "Explode Chunks",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1980,
+        100
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "return $('Prep Review Batch').first().json.chunks.map(placeIds => ({ json: { placeIds } }));"
+      }
+    },
+    {
+      "id": "83ccabe6-dfb7-4756-b82c-837b72b60e16",
+      "name": "Pull Reviews",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2200,
+        100
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/compass~google-maps-reviews-scraper/run-sync-get-dataset-items",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ placeIds: $json.placeIds, reviewsSort: 'lowestRanking', maxReviews: 40, language: 'en' }) }}",
+        "options": {
+          "timeout": 300000
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "xwc2E3fwbWmN4SWp",
+          "name": "Apify Leads"
+        }
+      },
+      "continueOnFail": true,
+      "alwaysOutputData": true
+    },
+    {
+      "id": "f7300622-8c22-4d16-959c-cb72ec400f1b",
+      "name": "Enrich Leads",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2420,
+        100
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// Attach filtered reviews + website text to each final-list lead.\nconst wanted = new Set($('Fetch & Dedupe').all().map(i => i.json.place_id).filter(Boolean));\nconst leads = $('Fetch & Dedupe').all().map(i => i.json).filter(l => wanted.has(l.place_id));\n\n// Reviews come from the Apify node; on failure/empty we get non-review items - ignore those.\nconst reviews = $input.all()\n  .map(i => i.json)\n  .filter(r => r && r.placeId && typeof r.stars === 'number');\n\nconst byPlace = {};\nfor (const r of reviews) {\n  (byPlace[r.placeId] = byPlace[r.placeId] || []).push(r);\n}\n\nconst H = (this && this.helpers && this.helpers.httpRequest) ? this.helpers : $helpers;\n\nconst stripHtml = (html) => String(html || '')\n  .replace(/<script[\\s\\S]*?<\\/script>/gi, ' ')\n  .replace(/<style[\\s\\S]*?<\\/style>/gi, ' ')\n  .replace(/<[^>]+>/g, ' ')\n  .replace(/&nbsp;/g, ' ')\n  .replace(/&amp;/g, '&')\n  .replace(/\\s+/g, ' ')\n  .trim();\n\nasync function siteText(url) {\n  if (!url) return '';\n  try {\n    const html = await H.httpRequest({\n      method: 'GET',\n      url,\n      timeout: 8000,\n      json: false,\n      headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36' },\n    });\n    return stripHtml(html).slice(0, 6000);\n  } catch (e) {\n    return '';\n  }\n}\n\nconst out = [];\nfor (const lead of leads) {\n  const raw = byPlace[lead.place_id] || [];\n  const kept = raw\n    .filter(r => r.stars >= 2 && r.stars <= 4 && r.text && String(r.text).trim())\n    .sort((a, b) => a.stars - b.stars)\n    .slice(0, 20)\n    .map(r => ({ stars: r.stars, text: String(r.text).trim() }));\n  out.push({\n    ...lead,\n    raw_review_count: raw.length,\n    reviews_kept: kept,\n    needs_pitch: kept.length > 0 ? 'yes' : 'no',\n    site_text: '',\n  });\n}\n\n// fetch website text only for leads that will actually get a pitch\nawait Promise.all(out.map(async (l) => {\n  if (l.needs_pitch === 'yes' && l.website) l.site_text = await siteText(l.website);\n}));\n\nreturn out.map(l => ({ json: l }));"
+      }
+    },
+    {
+      "id": "fcb83ea2-db19-4bb5-b335-fe8cd7067997",
+      "name": "Pitch Summary",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2640,
+        100
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const leads = $input.all().map(i => i.json);\nconst yes = leads.filter(l => l.needs_pitch === 'yes').length;\nconst reviews = leads.reduce((a, l) => a + (l.raw_review_count || 0), 0);\nconst summary = reviews === 0\n  ? 'Could not read any reviews (Apify returned none), so these leads are saved without scripts.'\n  : 'Read ' + reviews + ' reviews. ' + yes + ' of ' + leads.length + ' leads have 2-4 star reviews worth a script.';\nreturn [{ json: { toPitch: yes, skip: yes === 0, summary } }];"
+      }
+    },
+    {
+      "id": "1fdfcc88-f7d3-4bdf-aa1f-db86acd242d6",
+      "name": "Report: Reviews",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2860,
+        100
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Parse Request').first().json.callback_url }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ type: 'progress', job_id: $('Parse Request').first().json.job_id, stage: 'reviews', message: $json.summary }) }}",
+        "options": {
+          "timeout": 20000
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "FI3R2oVGpWe1HooR",
+          "name": "Z Terminal Secret"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "73552fe8-4ef7-4d90-a50c-e32b028db25c",
+      "name": "Any To Pitch?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        3080,
+        100
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "078cd5ad-dd5f-4550-923c-01ef8c382c2c",
+              "leftValue": "={{ $('Pitch Summary').first().json.skip }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "false",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "1bf0a9bc-f85b-4f4b-bae7-d8467fed06ec",
+      "name": "Build Prompts",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3300,
+        0
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// Same prompt as the Telegram bot's \"Build Gemini Prompt\" node, one item per lead that has usable reviews.\nfunction build(l) {\n// Run Once for Each Item - builds the Gemini prompt for one lead.\n\n\nconst PRODUCT_SPEC = `Zaid Agency: AI Clinic OS - Product Information\nCore positioning: Zaid Agency is the AI operating system for aesthetics clinics. Core offer: \"Your AI Front Desk & Sales Team\" (never say \"chatbot\"). Elevator pitch: \"We replace 80% of your front desk admin with AI while helping you book more consultations and increase repeat clients.\" Pitch outcomes, not technology: ROI, revenue, more bookings, fewer no-shows, recovered missed leads, automated admin.\nThe bottleneck we solve: clinics have strong branding and lead flow but lose revenue converting and managing leads - every hour answering DMs manually is lost revenue.\nModules:\n1. AI Receptionist - Instagram DM, Facebook Messenger, WhatsApp, website chat; answers FAQs (pricing, downtime, location, availability) 24/7 instantly.\n2. AI Consultation Qualifier - qualifies leads before handoff: treatment type, first-time status, history, desired results, location, budget.\n3. Smart Booking - fully automated scheduling: checks calendar, books, collects deposits, sends confirmations, syncs Google Calendar + CRM.\n4. No-Show Prevention - cascading reminders (48h/24h/2h) requiring confirmation; unconfirmed => AI follows up. One saved no-show pays for the software.\n5. AI Follow-Up Machine - recovers abandoned bookings; follows up with leads who inquired but never booked.\n6. Review Generator - post-appointment cascading review requests via SMS/WhatsApp/email to Google Reviews or Instagram.\n7. Before & After Content AI - staff uploads photos; AI generates captions, posts, TikTok scripts, hashtags, CTAs.\n8. AI Training Assistant - handles logistics/FAQs for clinic masterclasses.\n9. AI Internal Knowledge Base - SOPs, pricing, policies, consent, aftercare; staff query it for instant answers.\n10. CEO Dashboard - daily bookings, revenue, missed leads, no-shows, review scores, AI-generated revenue, monthly reports.\n11. AI Recall System - tracks client history (\"lip fillers 8 months ago\") and auto-sends maintenance reminders.\n12. AI Phone Receptionist - 24/7 voice AI: answers calls, books, answers FAQs, routes emergencies.\nPricing: Starter GBP 399/mo (website+SEO, AI receptionist, booking). Growth GBP 799/mo (adds CRM, follow-ups, review generator, WhatsApp/email automation, CEO dashboard). Elite GBP 1500-3000/mo (adds GEO, phone AI, content AI, training AI, custom automations, advanced analytics).`;\n\nconst reviewLines = (l.reviews_kept || [])\n  .map((r, i) => `${i + 1}. [${r.stars} star] \"${r.text}\"`)\n  .join('\\n');\n\nconst prompt = `You are a cold-call strategist for Zaid Agency's \"AI Clinic OS\". Using the product spec, the prospect's business info, their website text, and their filtered Google reviews (2-4 stars only), produce a strict JSON response.\n\nPRODUCT SPEC:\n${PRODUCT_SPEC}\n\nPROSPECT:\nName: ${l.name}\nCategory: ${l.category || 'unknown'}\nAddress: ${l.area}\nPhone: ${l.phone}\nGoogle rating: ${l.rating} from ${l.reviews} reviews\nWebsite: ${l.website || 'none'}\n\nWEBSITE TEXT (may be empty or noisy):\n${l.site_text || '(no website text available)'}\n\nREVIEWS (numbered, exact text):\n${reviewLines || '(none)'}\n\nRELEVANCE RULE - THIS IS CRITICAL:\nA review is only USEFUL if it exposes an operations/admin/communication problem AI Clinic OS actually fixes: missed or unanswered calls/DMs/emails, hard to book or reschedule, long waits at reception or on hold, no follow-up after enquiry or treatment, no reminders / no-shows, slow replies, unreachable after hours, billing or admin chaos, disorganized front desk. Complaints purely about clinical/treatment/product quality (bad injections, bad results, pain, rude practitioner, pricing complaints) are IRRELEVANT - ignore them completely. NEVER stretch an irrelevant review into relevance. NEVER invent problems that are not in the reviews or website text. If the business is not an aesthetics clinic, honestly adapt the same modules (front desk AI, booking, follow-ups, reminders, reviews, phone AI) to its industry - do not claim aesthetics-specific features it cannot use.\n\nIf NO review is useful AND the website gives no genuine operations angle, set relevant=false and say so plainly in \"note\" - do not fabricate a pitch.\n\nOUTPUT strict JSON only, no markdown fences:\n{\n  \"relevant\": true or false,\n  \"useful_review_numbers\": [numbers of ONLY the useful reviews, e.g. 1, 4],\n  \"note\": \"only when relevant=false: one plain sentence stating the reviews were irrelevant to our service and why\",\n  \"benefits\": [\"3-5 bullets when relevant: which specific AI Clinic OS modules fit THIS prospect and why, each tied to a specific review or website detail\"],\n  \"script\": \"when relevant: the cold-call script following the SCRIPT RULES below\"\n}\nWhen relevant=false: useful_review_numbers=[], benefits=[], script=\"\".\n\nSCRIPT RULES - the script must NOT sound like a sales call and must NOT read like a generic script:\n- Caller: Aimaan from Zaid Agency. Informal, warm, spoken English - a person, not a rep. Contractions, short sentences, natural rhythm. A light informal touch to build a bond is good.\n- LENGTH: SHORT. Under 180 words of caller speech total. No monologues - small conversational turns with \"...\" where the prospect responds.\n- OPENER: name what the prospect is already bracing for, before anything else. Pattern: \"I know you're probably mid-treatment and getting calls like this all the time, but -\". Defuse the guard reflex, never push past it. Never open with a pitch.\n- THE ASK: \"can I get five minutes of your honest take on something I built\" - asking for their opinion, NEVER \"book a demo\", never \"book a call to discuss\".\n- RESEARCH PROOF (the 3x3 method): weave in 2-3 true, specific facts so they instantly know Aimaan actually looked at THEIR clinic before calling:\n  (1) reference the useful review explicitly and naturally, e.g. \"I was reading your reviews and one from a few weeks back said nobody could get through on the phone - that one stuck with me\". The prospect must clearly hear that their reviews were read.\n  (2) one concrete detail from their website text when available - a treatment they offer, their hours, a claim they make.\n  Specific beats generic every time. NEVER invent a fact.\n- Persistence framing: relaxed, this is touch one of several, zero desperation.\n- ABSOLUTE RULE: never offer anything free. No free demo, trial, audit, month, build, gifts. Do not use the word \"free\" as an offer.\n- Shape: brace-naming opener -> honest-take ask -> the review reference as the genuine reason for calling -> ONE short question about how they handle it -> ONE outcome line (missed bookings recovered, fewer no-shows - never technology talk) -> close on the five-minute honest-take chat. At most ONE objection response, one sentence long.`;\n\nreturn { ...l, prompt };\n}\nreturn $('Enrich Leads').all().map(i => i.json).filter(l => l.needs_pitch === 'yes').map(l => ({ json: build(l) }));"
+      }
+    },
+    {
+      "id": "515846d9-b1a8-41eb-bc00-7ad27cd90c8b",
+      "name": "Gemini Pitch",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3520,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash:generateContent",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ contents: [{ parts: [{ text: $json.prompt }] }], generationConfig: { responseMimeType: 'application/json' } }) }}",
+        "options": {
+          "timeout": 120000,
+          "batching": {
+            "batch": {
+              "batchSize": 4,
+              "batchInterval": 500
+            }
+          }
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "4EZ4g6YsbfdZrcKr",
+          "name": "Gemini Key (Leads)"
+        }
+      },
+      "continueOnFail": true,
+      "alwaysOutputData": true
+    },
+    {
+      "id": "619bf687-73f6-46db-9bf2-178b6d2bf20f",
+      "name": "Assemble Results",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3740,
+        200
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "\nconst extractJson = (text) => {\n  const s = text.indexOf('{');\n  if (s === -1) return null;\n  let depth = 0, inStr = false, escp = false;\n  for (let i = s; i < text.length; i++) {\n    const c = text[i];\n    if (inStr) { if (escp) escp = false; else if (c === '\\\\') escp = true; else if (c === '\"') inStr = false; }\n    else { if (c === '\"') inStr = true; else if (c === '{') depth++; else if (c === '}') { depth--; if (depth === 0) return text.slice(s, i + 1); } }\n  }\n  return text.slice(s).trimEnd() + (inStr ? '\"' : '') + '}'.repeat(Math.max(depth, 0));\n};\nconst parseGemini = (resp) => {\n  try {\n    const parts = ((((resp || {}).candidates || [])[0] || {}).content || {}).parts || [];\n    const text = parts.filter(p => !p.thought).map(p => p.text || '').join('');\n    const objText = extractJson(text);\n    return objText ? JSON.parse(objText) : null;\n  } catch (e) { return null; }\n};\n// One lead + its Gemini answer -> the pitch object the terminal stores.\nconst toPitch = (lead, enriched, resp, pitchOn) => {\n  if (!pitchOn) return { status: 'skipped' };\n  if (!enriched || enriched.needs_pitch !== 'yes') return { status: 'no_reviews' };\n  const g = parseGemini(resp);\n  if (!g) return { status: 'failed', note: 'Script generation failed for this lead.' };\n  if (g.relevant === false) return { status: 'irrelevant', note: g.note || '' };\n  const kept = enriched.reviews_kept || [];\n  const nums = Array.isArray(g.useful_review_numbers) ? g.useful_review_numbers : [];\n  return {\n    status: 'ok', note: '',\n    useful_reviews: nums.map(n => kept[n - 1]).filter(Boolean),\n    benefits: Array.isArray(g.benefits) ? g.benefits : [],\n    script: g.script || '',\n  };\n};\nconst leadOut = (l, pitch) => ({\n  place_id: l.place_id, name: l.name, category: l.category, area: l.area, phone: l.phone,\n  site_phone: l.site_phone || '', phone_match: !!l.phone_match, rating: l.rating, reviews: l.reviews,\n  website: l.website, city: l.city, niche: l.niche, pitch,\n});\n\n// Every lead from this run with its pitch, in the shape the terminal stores (see terminal/docs/n8n-contract.md).\nconst p = $('Parse Request').first().json;\nconst all = $('Fetch & Dedupe').all().map(i => i.json).filter(l => l.place_id);\nconst enriched = {};\ntry { for (const i of $('Enrich Leads').all()) enriched[i.json.place_id] = i.json; } catch (e) {}\nconst answer = {};\ntry {\n  const prompts = $('Build Prompts').all().map(i => i.json);\n  const responses = $('Gemini Pitch').all().map(i => i.json);\n  prompts.forEach((l, i) => { answer[l.place_id] = responses[i]; });\n} catch (e) {}\nconst leads = all.map(l => leadOut(l, toPitch(l, enriched[l.place_id], answer[l.place_id], p.pitch)));\nconst ok = leads.filter(l => l.pitch.status === 'ok').length;\nconst irrelevant = leads.filter(l => l.pitch.status === 'irrelevant').length;\nconst failed = leads.filter(l => l.pitch.status === 'failed').length;\nlet scripts_message = p.pitch\n  ? 'Wrote ' + ok + ' script' + (ok === 1 ? '' : 's') + '.' + (irrelevant ? ' ' + irrelevant + ' had reviews unrelated to what we sell, so no script.' : '') + (failed ? ' ' + failed + ' failed.' : '')\n  : 'Scripts were off for this run.';\nreturn [{ json: { leads, scripts_message } }];"
+      }
+    },
+    {
+      "id": "ecc785a8-bd7e-4536-8111-ce4bddf42b9d",
+      "name": "Report: Scripts",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3960,
+        200
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Parse Request').first().json.callback_url }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ type: 'progress', job_id: $('Parse Request').first().json.job_id, stage: $('Parse Request').first().json.pitch ? 'scripts' : 'note', message: $json.scripts_message }) }}",
+        "options": {
+          "timeout": 20000
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "FI3R2oVGpWe1HooR",
+          "name": "Z Terminal Secret"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "a9ed0cc2-b069-4ccb-a317-d6fff79f2af5",
+      "name": "Report: Done",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        4180,
+        200
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Parse Request').first().json.callback_url }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ type: 'done', kind: 'leads', job_id: $('Parse Request').first().json.job_id, niche: $('Parse Request').first().json.niche, city: $('Parse Request').first().json.city, leads: $('Assemble Results').first().json.leads }) }}",
+        "options": {
+          "timeout": 20000
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "FI3R2oVGpWe1HooR",
+          "name": "Z Terminal Secret"
+        }
+      },
+      "onError": "continueRegularOutput"
+    }
+  ],
+  "connections": {
+    "Terminal Request": {
+      "main": [
+        [
+          {
+            "node": "Parse Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Request": {
+      "main": [
+        [
+          {
+            "node": "Read Sent Sheet",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Usage Row (LG)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Sent Sheet": {
+      "main": [
+        [
+          {
+            "node": "Fetch & Dedupe",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch & Dedupe": {
+      "main": [
+        [
+          {
+            "node": "Has Leads?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Usage Row (LG)": {
+      "main": [
+        [
+          {
+            "node": "Log API Usage",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has Leads?": {
+      "main": [
+        [
+          {
+            "node": "Append Sent",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Report: No Leads",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append Sent": {
+      "main": [
+        [
+          {
+            "node": "Prep Review Batch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prep Review Batch": {
+      "main": [
+        [
+          {
+            "node": "Report: Search",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Report: Search": {
+      "main": [
+        [
+          {
+            "node": "Scripts On?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Scripts On?": {
+      "main": [
+        [
+          {
+            "node": "Explode Chunks",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Assemble Results",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Explode Chunks": {
+      "main": [
+        [
+          {
+            "node": "Pull Reviews",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pull Reviews": {
+      "main": [
+        [
+          {
+            "node": "Enrich Leads",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Enrich Leads": {
+      "main": [
+        [
+          {
+            "node": "Pitch Summary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pitch Summary": {
+      "main": [
+        [
+          {
+            "node": "Report: Reviews",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Report: Reviews": {
+      "main": [
+        [
+          {
+            "node": "Any To Pitch?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Any To Pitch?": {
+      "main": [
+        [
+          {
+            "node": "Build Prompts",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Assemble Results",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Prompts": {
+      "main": [
+        [
+          {
+            "node": "Gemini Pitch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini Pitch": {
+      "main": [
+        [
+          {
+            "node": "Assemble Results",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Assemble Results": {
+      "main": [
+        [
+          {
+            "node": "Report: Scripts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Report: Scripts": {
+      "main": [
+        [
+          {
+            "node": "Report: Done",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataErrorExecution": "all",
+    "saveDataSuccessExecution": "all",
+    "saveManualExecutions": true,
+    "callerPolicy": "workflowsFromSameOwner"
+  }
+}
