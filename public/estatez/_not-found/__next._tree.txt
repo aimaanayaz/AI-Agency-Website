@@ -1,0 +1,5 @@
+:HL["/estatez/_next/static/chunks/19l-vtqfdyial.css","style"]
+:HL["/estatez/_next/static/chunks/19rhlcx2srev9.css","style"]
+2:[["children",{"s":"__PAGE__","h":160}]]
+1:[["children",{"s":"/_not-found","h":96,"c":"$Q2"}]]
+0:{"b":"di0afm6rE5vuyMXEYy5XA","t":{"t":{"s":"","h":80,"c":"$Q1"}}}

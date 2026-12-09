@@ -18,6 +18,24 @@ const nextConfig = {
   experimental: {
     optimizePackageImports: ['framer-motion'],
   },
+  // /estatez is the Signature Estatez site: a static export copied into
+  // public/estatez (built from the separate villa-scroll project). Next serves
+  // public files as-is but not directory index pages, so map the folder to it.
+  async rewrites() {
+    return [
+      { source: '/estatez', destination: '/estatez/index.html' },
+      { source: '/estatez/', destination: '/estatez/index.html' },
+    ];
+  },
+  async headers() {
+    return [
+      {
+        // Frame and media URLs carry ?v= content stamps; _next files are hashed.
+        source: '/estatez/:dir(frames|media|_next)/:path*',
+        headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }],
+      },
+    ];
+  },
   // Disable webpack's filesystem cache in dev. The project lives on OneDrive,
   // whose sync activity intermittently locks/relocates files in `.next/cache`,
   // which corrupts webpack's chunk map and causes random "Cannot find module
