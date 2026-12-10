@@ -25,6 +25,8 @@ const nextConfig = {
     return [
       { source: '/estatez', destination: '/estatez/index.html' },
       { source: '/estatez/', destination: '/estatez/index.html' },
+      // DSA exam revision: one self-contained page in public/aimaan.
+      { source: '/aimaan/revision', destination: '/aimaan/revision.html' },
     ];
   },
   async headers() {
