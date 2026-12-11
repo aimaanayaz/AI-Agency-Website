@@ -256,6 +256,50 @@
 
   const bumpDay = mins => { const k = U.today(); const d = st().days[k] || (st().days[k] = { minutes: 0, steps: 0 }); d.minutes += mins || 0; d.steps += 1; };
 
+  // ─────────────────────────────── History: what he did and when, never trimmed
+  const remember = (ref, a, o, m) => { const now = Date.now(), e = { d: U.today(), when: U.stamp(now), at: now, ref, a }; if (o) e.o = o; if (m) e.m = m; (st().history || (st().history = [])).push(e); };
+  // Notes count as activity too: one entry per item and day, moved to the last edit, gone again if the note is emptied.
+  E.noteEdited = ref => {
+    const h = st().history || (st().history = []), i = h.findIndex(e => e.a === 'note' && e.ref === ref && e.d === U.today());
+    if (i >= 0) h.splice(i, 1);
+    if (E.hasNote(S.peek(ref))) remember(ref, 'note');
+  };
+  // Fill in what was done before the history existed, once. Days are known for every solve; the time only for some.
+  // Problems from the old tracker have no real date, so they get none.
+  const buildHistory = () => {
+    if (st().historyBuilt) return;
+    const out = [], log = st().log || [], has = st().history || [];
+    const add = (e) => { if (!has.some(x => x.ref === e.ref && x.d === e.d && x.a === e.a)) out.push(e); };
+    Object.entries(st().items).forEach(([ref, it]) => {
+      if (it.status !== 'done') return;
+      const doneDay = it.doneAt ? U.dayKey(new Date(it.doneAt)) : null, quick = E.kindOf(ref) !== 'problem';
+      if (quick) { if (doneDay && !it.imported && !it.viaProblems) add({ d: doneDay, when: U.stamp(it.doneAt), at: it.doneAt, ref, a: E.isVideo(ref) ? 'watch' : 'read' }); return; }
+      (it.attempts || []).forEach(a => {
+        if (a.outcome === 'taught') return; // the lecture's own entry covers it
+        const act = a.kind === 'first' ? 'solve' : a.kind, l = log.find(x => x.ref === ref && x.mode === act && U.dayKey(new Date(x.at)) === a.d);
+        const e = { d: a.d, ref, a: act, o: a.outcome }, at = l ? l.at : act === 'solve' && doneDay === a.d ? it.doneAt : 0;
+        if (at) { e.when = U.stamp(at); e.at = at; } if (a.mins) e.m = a.mins;
+        add(e);
+      });
+    });
+    st().history = out.concat(has).sort((x, y) => (x.d < y.d ? -1 : x.d > y.d ? 1 : (x.at || 0) - (y.at || 0)));
+    st().historyBuilt = true;
+  };
+  // The history by day, newest first: [{ d, list }].
+  E.historyDays = () => {
+    const by = new Map();
+    (st().history || []).forEach(e => { if (!by.has(e.d)) by.set(e.d, []); by.get(e.d).push(e); });
+    return [...by.entries()].sort((a, b) => (a[0] < b[0] ? 1 : -1)).map(([d, list]) => ({ d, list: list.slice().sort((x, y) => (y.at || 0) - (x.at || 0)) }));
+  };
+  // When an item was first done and last revised. Null for old-tracker problems: their real date is unknown.
+  E.dates = ref => {
+    const it = S.peek(ref); if (!it || it.status !== 'done') return null;
+    const at = it.attempts || [], first = at.find(a => a.kind === 'first'), last = at[at.length - 1];
+    const done = first ? first.d : it.imported || !it.doneAt ? null : U.dayKey(new Date(it.doneAt));
+    const revised = last && last.kind !== 'first' ? last.d : null;
+    return done || revised ? { done, revised } : null;
+  };
+
   // Record any step. Returns events for the UI (growth, unit cleared, reward earned…).
   E.record = (step, outcome, mins) => {
     const ref = step.ref, it = S.item(ref), events = [];
@@ -288,7 +332,7 @@
       schedule(ref, it, outcome, step.mode);
       if (it.locked && !lockedBefore) events.push({ type: 'locked', ref });
     }
-    bumpDay(m);
+    bumpDay(m); remember(ref, step.mode, step.mode === 'watch' || step.mode === 'read' ? null : outcome, m);
     // What happened last decides what comes next (one revisit after each new problem), and feeds "Just done".
     const kind = step.kind === 'again' ? 'again' : step.mode === 'watch' ? 'new-watch' : 'new-solve';
     st().lastKind = kind; st().lastAt = Date.now();
@@ -312,6 +356,7 @@
     const mode = last.kind === 'first' ? 'solve' : last.kind;
     last.outcome = outcome; it.outcome = outcome; if (mode === 'solve') it.firstOutcome = outcome;
     const lg = (st().log || []).filter(x => x.ref === ref).pop(); if (lg) lg.outcome = outcome;
+    const h = (st().history || []).filter(x => x.ref === ref && x.a !== 'note').pop(); if (h) h.o = outcome;
     if (it.before) { it.interval = it.before.interval; it.locked = it.before.locked; }
     schedule(ref, it, outcome, mode);
     E.version++;
@@ -321,6 +366,12 @@
     ['status', 'doneAt', 'outcome', 'firstOutcome', 'next', 'interval', 'mode', 'locked', 'aim', 'parts'].forEach(k => delete it[k]);
     it.attempts = [];
     st().log = (st().log || []).filter(x => x.ref !== ref);
+    // It never happened, so it leaves the history and that day's count too. Notes are still there, and so is their date.
+    st().history = (st().history || []).filter(x => {
+      if (x.ref !== ref || x.a === 'note') return true;
+      const d = st().days[x.d]; if (d) { d.steps = Math.max(0, d.steps - 1); d.minutes = Math.max(0, d.minutes - (x.m || 0)); }
+      return false;
+    });
     // Unwatching a lecture also takes back the problems that counted as learned from it (and nothing else).
     if (E.isVideo(ref)) E.taughtIn(ref).forEach(r => { const p = S.peek(r); if (p && p.outcome === 'taught' && (p.attempts || []).length <= 1) E.undo(r); });
     E.version++;
@@ -493,6 +544,7 @@
   E.reconcile = () => {
     st().lastSeen = U.today();
     Object.keys(E.idx.walkOf).forEach(v => { if (E.isDone(v)) teach(v); });
+    buildHistory();
   };
 
   DQ.engine = E;

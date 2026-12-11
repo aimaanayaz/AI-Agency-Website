@@ -1096,3 +1096,25 @@ a.ck-title:hover { text-decoration: underline; text-decoration-color: var(--line
 .ck-sol:hover { color: var(--accent-text); }
 .ck-sol .ico { flex: none; }
 @media (max-width: 900px) { .ck-sol-line { flex-basis: auto; } }
+
+/* History: what was done on each day. The calendar above it opens a single day. */
+button.cal-cell { padding: 0; border: 0; cursor: pointer; }
+button.cal-cell:hover { box-shadow: 0 0 0 1px var(--text-3); }
+button.cal-cell:focus-visible, .cal-cell.is-picked { outline: 2px solid var(--text); outline-offset: 1px; }
+.cal { padding: 3px 3px 8px; }
+.hday { margin-top: 22px; }
+.hday h3 { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding-bottom: 7px; border-bottom: 1px solid var(--line); font-size: 13.5px; font-weight: 600; }
+.hday h3 .num { flex: none; font-size: 12.5px; font-weight: 400; color: var(--text-3); }
+.hday ul { list-style: none; margin: 0; padding: 0; }
+.hday li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 12px; padding: 7px 0; font-size: 13.5px; }
+.hday-title { min-width: 0; padding: 0; border: 0; background: none; color: var(--text); font: inherit; text-align: left; overflow-wrap: anywhere; cursor: pointer; }
+.hday-title:hover { text-decoration: underline; text-decoration-color: var(--line-strong); text-underline-offset: 3px; }
+.hday-what { display: flex; gap: 10px; font-size: 12.5px; white-space: nowrap; }
+.hday + .btn { margin-top: 16px; }
+.prow-date { color: var(--text-3); }
+.hist-row { grid-template-columns: minmax(64px, max-content) 76px auto 1fr; }
+@media (max-width: 900px) {
+  .hist-row { grid-template-columns: minmax(56px, max-content) minmax(0, 1fr) auto; }
+  .hday li { grid-template-columns: minmax(0, 1fr); row-gap: 2px; }
+  .hday-what { white-space: normal; flex-wrap: wrap; }
+}

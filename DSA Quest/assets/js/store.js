@@ -25,6 +25,9 @@
     items: {},
     skipped: [],   // "Skip for now": these wait behind the next item
     log: [],       // recent steps, for "Just done"
+    history: [],   // everything he did, with its date and time, kept for good: { d: study day, when: 'YYYY-MM-DD HH:MM', at: ms, ref, a: action, o: outcome, m: minutes }.
+                   // The screens show only the day; the time is saved for later reading (it is in every backup)
+    historyBuilt: false, // dates from before the history existed were filled in once (E.reconcile)
     lastKind: null,
     lastAt: null,
     days: {},

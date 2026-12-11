@@ -15,7 +15,10 @@
   const isTheory = ref => !E.isVideo(ref) && E.problem(E.idOf(ref)).d === 'T';
   const urlOf = ref => { if (E.isVideo(ref)) return U.ytUrl(E.idOf(ref)); const p = E.problem(E.idOf(ref)); return p.lc ? U.lcUrl(p.lc) : p.gfg || ''; };
 
+  // A done row says when, instead of what to expect from it.
   function metaOf(ref, unit, challenge) {
+    const when = E.isDone(ref) && ui.doneOn(ref);
+    if (when) { const p = !E.isVideo(ref) && E.problem(E.idOf(ref)); return [p ? DIFF[p.d] || 'Concept' : 'Lecture', when].join(', '); }
     if (E.isVideo(ref)) { const v = E.video(E.idOf(ref)) || { dur: 0 }; const solves = E.taughtIn(ref).map(r => E.title(r)).join(' and '); return `Lecture, ${Math.round(v.dur / 60)} min${solves ? ', Babbar solves ' + solves : ''}`; }
     const p = E.problem(E.idOf(ref));
     if (p.d === 'T') return 'Concept';
@@ -116,6 +119,8 @@
 
   ui.on('ck-tick', el => {
     const ref = el.dataset.ref, it = S.peek(ref);
+    // Ticking the last item makes the next topic current; this one stays open so the tick can be corrected or undone.
+    const box = el.closest && el.closest('.unit'); if (box) open[box.dataset.unit] = true;
     if (el.dataset.again) {
       const mode = it && it.mode === 'recall' ? 'recall' : 'resolve';
       E.record({ ref, kind: 'again', mode }, mode === 'recall' ? 'remembered' : 'clean');

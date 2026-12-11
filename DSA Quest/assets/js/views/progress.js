@@ -56,10 +56,37 @@
       <ul class="legend">${keys.map(k => `<li><span class="sw tone-bg-${E.OUTCOMES[k].tone}"></span>${U.esc(E.OUTCOMES[k].label)}<span class="num muted">${counts[k]}</span></li>`).join('')}</ul>`;
   }
 
+  // ───────────────────────── History: what he did, day by day. The time is saved with each entry but not shown
+  const DAYS = 5; let shown = DAYS, picked = null;
+  const WHAT = { watch: 'Watched', read: 'Read', note: 'Wrote a note' };
+  function what(e) {
+    if (WHAT[e.a]) return `<span class="muted">${WHAT[e.a]}</span>`;
+    const m = E.outcomeMeta(e.o) || { label: 'Solved it', tone: 'muted' };
+    return `${e.a === 'solve' ? '' : '<span class="muted">Revised: </span>'}<span class="tone-text-${m.tone}">${U.esc(m.label)}</span>`;
+  }
+  function historyDay({ d, list }) {
+    const steps = list.filter(e => e.a !== 'note').length, mins = U.sum(list.map(e => e.m || 0));
+    const rel = U.diffDays(d, U.today()), name = rel === 0 ? 'Today, ' : rel === 1 ? 'Yesterday, ' : '';
+    return `<section class="hday"><h3>${name}${U.fmtLong(d)}<span class="num">${steps ? steps + ' done' : 'notes only'}${mins ? ', ' + U.fmtMin(mins) : ''}</span></h3>
+      <ul>${list.map(e => `<li><button class="hday-title" data-act="open" data-ref="${e.ref}">${U.esc(E.title(e.ref))}</button><span class="hday-what">${what(e)}${e.m ? `<span class="num muted">${e.m} min</span>` : ''}</span></li>`).join('')}</ul></section>`;
+  }
+  function history() {
+    const all = E.historyDays();
+    if (picked && !all.some(x => x.d === picked)) picked = null;
+    if (!all.length) return '<p class="empty">Tick or watch something and it shows up here with its date.</p>';
+    const list = picked ? all.filter(x => x.d === picked) : all.slice(0, shown);
+    const left = all.length - list.length;
+    return `${calendar()}${list.map(historyDay).join('')}
+      ${picked ? '<button class="btn btn-quiet" data-act="hist-all">Show all days</button>' : left > 0 ? `<button class="btn btn-quiet" data-act="hist-more">Show older days (${left})</button>` : ''}`;
+  }
+  ui.on('hist-more', () => { shown += 15; ui.render(); });
+  ui.on('hist-day', el => { picked = picked === el.dataset.day ? null : el.dataset.day; ui.render(); });
+  ui.on('hist-all', () => { picked = null; ui.render(); });
+
   function calendar() {
     const weeks = 20, today = U.today();
     const start = U.addDays(today, -(weeks * 7 - 1) - U.weekday(U.addDays(today, -(weeks * 7 - 1))));
-    const cols = [];
+    const cols = [], has = new Set(E.historyDays().map(x => x.d));
     for (let w = 0; w <= weeks; w++) {
       const cells = [];
       for (let d = 0; d < 7; d++) {
@@ -67,7 +94,9 @@
         if (k > today) { cells.push('<i class="cal-cell is-future"></i>'); continue; }
         const n = (S.state.days[k] || { steps: 0 }).steps;
         const l = n === 0 ? 0 : n < 3 ? 1 : n < 5 ? 2 : n < 8 ? 3 : 4;
-        cells.push(`<i class="cal-cell l${l}" title="${U.fmtDay(k, { weekday: 'short', day: 'numeric', month: 'short' })}: ${U.plural(n, 'step')}"></i>`);
+        const tip = `${U.fmtDay(k, { weekday: 'short', day: 'numeric', month: 'short' })}: ${n ? n + ' done' : has.has(k) ? 'notes only' : 'nothing'}`;
+        // A day with something in it opens that day's list.
+        cells.push(has.has(k) ? `<button class="cal-cell l${l || 1}${k === picked ? ' is-picked' : ''}" data-act="hist-day" data-day="${k}" title="${tip}" aria-label="${tip}" aria-pressed="${k === picked}"></button>` : `<i class="cal-cell l${l}" title="${tip}"></i>`);
       }
       cols.push(`<span class="cal-col">${cells.join('')}</span>`);
     }
@@ -94,10 +123,10 @@
       return `<div class="page narrow">
         <header class="page-head"><h1>Progress</h1></header>
         ${summary()}
+        <section class="block"><h2>History</h2>${history()}</section>
         <section class="block"><h2>Then and now</h2>${growth()}</section>
         <section class="block"><h2>Where you stand</h2>${stand()}</section>
         <section class="block"><h2>How first attempts went</h2>${mix()}</section>
-        <section class="block"><h2>Study days</h2>${calendar()}</section>
         <section class="block"><h2>Your rewards</h2>${rewards()}</section>
         <section class="block"><h2>Session ritual</h2>
           <p class="muted small">Keep something you enjoy only for DSA time, like a playlist. Pairing a treat with the work made people show up about 50% more often in a study of gym habits. It appears at the top of your path.</p>

@@ -19,6 +19,9 @@
   U.diffDays = (a, b) => Math.round((U.parseDay(b) - U.parseDay(a)) / 864e5);
   U.weekday = k => U.parseDay(k).getDay();
   U.fmtDay = (k, o) => U.parseDay(k).toLocaleDateString('en-IN', o || { day: 'numeric', month: 'short' });
+  // "11 Dec", with the year when it is not this year. And a moment in plain local time, "2026-12-11 21:40".
+  U.fmtDate = k => U.fmtDay(k, Object.assign({ day: 'numeric', month: 'short' }, U.parseDay(k).getFullYear() !== new Date().getFullYear() ? { year: 'numeric' } : {}));
+  U.stamp = ms => { const d = new Date(ms); return `${keyOf(d)} ${U.pad(d.getHours())}:${U.pad(d.getMinutes())}`; };
   // Long dates add the year only when it is not this year (the finish date is often next year).
   U.fmtLong = k => { const d = U.parseDay(k); return d.toLocaleDateString('en-IN', Object.assign({ weekday: 'long', day: 'numeric', month: 'long' }, d.getFullYear() !== new Date().getFullYear() ? { year: 'numeric' } : {})); };
   U.fmtMonth = k => U.parseDay(k).toLocaleDateString('en-IN', { month: 'long', year: 'numeric' });

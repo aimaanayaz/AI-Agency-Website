@@ -65,6 +65,12 @@
   ui.srcLabel = p => (p.src === 'boss' && !E.idx.twinP.has(p) ? 'Unit challenge' : p.src === 'babbar' ? "From Babbar's lecture" : p.src === 'bonus' ? 'Warm-up' : '');
   const linkBtn = (label, url, icon = 'arrow-square-out') => `<a class="btn btn-quiet" href="${url}" target="_blank" rel="noopener">${U.icon(icon, 16)}<span>${label}</span></a>`;
 
+  // "done 11 Dec, revised 15 Dec", for rows. Empty when the date is unknown (old tracker).
+  ui.doneOn = (ref, verb = E.isVideo(ref) ? 'watched' : 'done') => {
+    const d = E.dates(ref); if (!d) return '';
+    return [d.done ? `${verb} ${U.fmtDate(d.done)}` : '', d.revised ? `revised ${U.fmtDate(d.revised)}` : ''].filter(Boolean).join(', ');
+  };
+
   // ───────────────────────── The item panel (session step or browse)
   ui.panelMode = (ref, step) => {
     if (step) return step.mode;
@@ -163,6 +169,7 @@
           : todoList(['Watch it at your own speed and code along.', 'Write the one idea to remember in Key idea.', 'Press "Mark as watched". Finishing it over a few sittings is fine.'], 'This lecture introduces the idea, so it comes before the problems.')}
         ${chapters.length ? `<div class="chapters">${chapters.map(([t, l]) => `<a href="${U.ytUrl(id, t)}" target="_blank" rel="noopener"><span class="num">${U.fmtClock(t)}</span>${U.esc(l)}</a>`).join('')}</div>` : ''}
         ${notesBlock(ref, 'watch', it)}
+        ${E.isDone(ref) && it.doneAt && !it.viaProblems ? `<p class="muted small">Watched on ${U.fmtDate(U.dayKey(new Date(it.doneAt)))}.</p>` : ''}
         <div class="panel-actions">
           ${mode === 'watch-all' && E.isDone(ref) ? `<button class="btn" data-act="undo" data-ref="${ref}">${U.icon('arrow-counter-clockwise', 16)}<span>Mark as not watched</span></button>`
             : `<button class="btn btn-primary" data-act="watched" data-ref="${ref}">${U.icon('check', 16)}<span>Mark as watched</span></button>`}
@@ -176,7 +183,7 @@
     const loc = E.idx.loc[ref];
     const src = ui.srcLabel(p);
     const done = E.isSolved(ref);
-    const history = (it.attempts || []).length ? `<section class="history"><h3>History</h3>${it.attempts.slice().reverse().map(a => `<div class="hist-row"><span class="muted num">${U.fmtDay(a.d)}</span><span>${a.kind === 'first' ? 'First try' : a.kind === 'recall' ? 'Recall' : 'Re-solve'}</span>${ui.outcomeChip(a.outcome)}<span class="muted num">${a.mins ? a.mins + ' min' : ''}</span></div>`).join('')}
+    const history = (it.attempts || []).length ? `<section class="history"><h3>History</h3>${it.attempts.slice().reverse().map(a => `<div class="hist-row"><span class="muted num">${U.fmtDate(a.d)}</span><span>${a.kind === 'first' ? 'First try' : a.kind === 'recall' ? 'Recall' : 'Re-solve'}</span>${ui.outcomeChip(a.outcome)}<span class="muted num">${a.mins ? a.mins + ' min' : ''}</span></div>`).join('')}
       ${it.next ? `<p class="muted small">Comes back ${U.relDay(it.next)}${it.locked ? '. Locked in.' : '.'}</p>` : ''}</section>` : (it.imported ? '<p class="muted small">Done on your old tracker.</p>' : '');
 
     let outcome = '';
@@ -263,7 +270,7 @@
   // ───────────────────────── Notes fields (autosave, no re-render)
   ui.bindFields = root => {
     root.querySelectorAll('[data-field]').forEach(inp => {
-      inp.addEventListener('input', U.debounce(() => { S.item(inp.dataset.ref)[inp.dataset.field] = inp.value; S.save(); }, 300));
+      inp.addEventListener('input', U.debounce(() => { S.item(inp.dataset.ref)[inp.dataset.field] = inp.value; E.noteEdited(inp.dataset.ref); S.save(); }, 300));
     });
   };
 

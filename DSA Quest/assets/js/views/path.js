@@ -15,7 +15,7 @@
       ${ui.dot(it.outcome, done)}
       <span class="prow-title">${U.esc(E.title(ref))}${extra || ''}</span>
       <span class="prow-meta">${U.esc(meta)}${req ? '' : entry.optional ? ', optional' : ', extra practice'}</span>
-      <span class="prow-status">${o && !E.isVideo(ref) ? `<span class="tone-text-${o.tone}">${U.esc(o.label)}</span>` : ''}${it.locked ? `<span class="locked">${U.icon('target', 14)}Locked in</span>` : ''}</span>
+      <span class="prow-status">${o && !E.isVideo(ref) ? `<span class="tone-text-${o.tone}">${U.esc(o.label)}</span>` : ''}${it.locked ? `<span class="locked">${U.icon('target', 14)}Locked in</span>` : ''}${done && ui.doneOn(ref) ? `<span class="prow-date num">${(d => U.fmtDate(d.revised || d.done))(E.dates(ref))}</span>` : ''}</span>
     </button></li>`;
   }
 

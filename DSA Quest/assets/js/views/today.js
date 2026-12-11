@@ -55,7 +55,7 @@
   function row(kind, s, selId) {
     const sel = s.id === selId;
     const meta = kind === 'past'
-      ? (o => (o ? `<span class="tone-text-${o.tone}">${U.esc(o.label)}</span>` : s.mode === 'watch' ? 'Watched' : 'Done'))(E.outcomeMeta(s.outcome))
+      ? (o => (o ? `<span class="tone-text-${o.tone}">${U.esc(o.label)}</span>` : s.mode === 'watch' ? 'Watched' : 'Done'))(E.outcomeMeta(s.outcome)) + (s.at ? `, ${U.relDay(U.dayKey(new Date(s.at)))}` : '')
       : stepMeta(s);
     const cls = ['node', `is-${kind}`, kind === 'next' && s.kind === 'again' ? 'is-again' : '', sel ? 'is-selected' : '', kind === 'past' && ui._justDone === s.id ? 'is-just' : '', kind === 'now' && ui._arrived ? 'is-arriving' : ''].filter(Boolean).join(' ');
     return `<li class="${cls}"><button class="node-btn" data-act="select-step" data-step="${s.id}" ${kind === 'now' ? 'aria-current="step"' : ''}>
