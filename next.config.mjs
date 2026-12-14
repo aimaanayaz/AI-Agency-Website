@@ -27,6 +27,8 @@ const nextConfig = {
       { source: '/estatez/', destination: '/estatez/index.html' },
       // DSA exam revision: one self-contained page in public/aimaan.
       { source: '/aimaan/revision', destination: '/aimaan/revision.html' },
+      // LPP exam study kit: one self-contained page in public/aimaan.
+      { source: '/aimaan/lpp', destination: '/aimaan/lpp.html' },
     ];
   },
   async headers() {

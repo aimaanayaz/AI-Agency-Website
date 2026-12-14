@@ -1,0 +1,837 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LPP exam kit</title>
+<meta name="claude:search" content="A study kit for a linear programming course: all 80 assignment questions with answers and one-line reasons, 14 short lessons with worked examples, a self-test quiz that remembers which questions you got wrong, and practice questions with changed numbers. Dark navy page with sky-blue and pink highlights, like a flashcard and revision app.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@300;400;600;700&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#0a2540;--card:#0f3054;--line:rgba(143,211,255,.22);--ink:#fff;--soft:#b9cde3;--sky:#8fd3ff;--pink:#ff5c8a}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Hanken Grotesk",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,4vw,56px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-weight:300;font-size:clamp(38px,6vw,64px);line-height:1.05;margin:0 0 10px}
+h2{font-size:clamp(24px,3vw,32px);line-height:1.1;margin:0 0 14px;font-weight:600}
+h3{font-size:19px;margin:0 0 8px;line-height:1.25}
+p{margin:0 0 10px}
+.soft{color:var(--soft)}
+.top{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:clamp(20px,4vw,48px);align-items:center}
+@media(max-width:760px){.top{grid-template-columns:minmax(0,1fr)}}
+.lead{font-size:18px;color:var(--soft);max-width:60ch}
+.lead b{color:var(--ink)}
+ol.plan{list-style:none;padding:0;margin:18px 0 0;display:grid;gap:10px}
+ol.plan li{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:start}
+ol.plan .d{background:var(--sky);color:#0a2540;font-weight:700;border-radius:6px;padding:2px 9px;font-size:14px;white-space:nowrap}
+figure{margin:0;background:#0c2c4d;border:1px solid var(--line);border-radius:14px;padding:14px}
+figure svg{width:100%;height:auto;display:block}
+figcaption{font-size:14px;color:var(--soft);margin-top:6px}
+.map{margin-top:26px;display:grid;gap:6px}
+.mrow{display:grid;grid-template-columns:2.6em minmax(0,1fr);gap:8px;align-items:center;font-size:13px;color:var(--soft)}
+.cells{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:4px}
+.cells i{height:16px;border-radius:3px;background:rgba(255,255,255,.1)}
+.cells i.r{background:var(--sky)}.cells i.w{background:var(--pink)}
+.count{display:flex;flex-wrap:wrap;gap:6px 22px;margin-top:10px;font-size:15px;color:var(--soft)}
+.count b{font-size:24px;color:var(--ink);font-weight:600;margin-right:4px}
+nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+nav .wrap{display:flex;gap:6px;overflow-x:auto;padding:10px max(5vw,16px)}
+nav a{flex:none;color:var(--soft);text-decoration:none;padding:10px 16px;border-radius:999px;font-weight:600;min-height:44px;display:flex;align-items:center}
+nav a.on{background:var(--sky);color:#0a2540}
+nav a:focus-visible,button:focus-visible,select:focus-visible,input:focus-visible,label:focus-within{outline:3px solid var(--pink);outline-offset:2px}
+section[data-v]{display:none}section[data-v].on{display:block}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,360px),1fr));gap:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
+.tag{display:inline-block;font-size:13px;font-weight:700;border-radius:6px;padding:2px 8px;margin-bottom:8px}
+.tag.l{background:var(--sky);color:#0a2540}.tag.m{background:var(--pink);color:#fff}
+.card ul,.card ol{margin:6px 0 8px;padding-left:1.2em}.card li{margin:3px 0}
+.refs{font-size:14px;color:var(--soft)}
+/* Learn: reading layout */
+.lessons{max-width:720px;margin:0 auto}
+.tocbtn{margin-left:auto;flex:none;border-radius:999px;padding:8px 16px}
+dialog.drawer{margin:0;inset:0 auto 0 0;height:100dvh;max-height:100dvh;width:min(350px,88vw);padding:0;background:#0c2c4d;color:var(--ink);border:0;border-right:1px solid var(--line)}
+dialog.drawer::backdrop{background:rgba(4,18,32,.62)}
+.din{padding:16px 14px 28px;height:100%;overflow:auto}
+.dhead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 4px 10px}
+.dhead p{font-weight:700;font-size:19px;margin:0}
+.dhead button{min-width:44px;padding:8px 12px}
+.dprog{font-size:14px;color:var(--soft);margin:0 0 14px 10px}
+@media(prefers-reduced-motion:no-preference){dialog.drawer[open]{animation:din .22s cubic-bezier(.2,.8,.2,1)}dialog.drawer[open]::backdrop{animation:fade .22s ease-out}}
+@keyframes din{from{transform:translateX(-100%)}to{transform:none}}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+.toc{font-size:15px}
+.toc .part{font-size:12.5px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--soft);margin:18px 0 6px 10px}
+.toc .part:first-child{margin-top:0}
+.toc ol{list-style:none;margin:0;padding:0}
+.toc a{display:grid;grid-template-columns:1.7em minmax(0,1fr) 1.1em;gap:4px;padding:7px 10px;border-radius:8px;color:var(--soft);text-decoration:none;line-height:1.3}
+.toc a:hover{background:rgba(143,211,255,.08);color:var(--ink)}
+.toc a.cur{background:rgba(143,211,255,.15);color:var(--ink)}
+.toc .ck{color:var(--sky);font-weight:700}
+.lintro{font-size:18px;color:var(--soft);margin-bottom:8px}
+.lprog{font-size:15px;color:var(--soft);margin-bottom:40px}.lprog b{color:var(--ink)}
+.partH{font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--pink);margin:0 0 6px}
+.lesson{padding-bottom:56px;margin-bottom:56px;border-bottom:1px solid var(--line)}
+.lesson:last-child{border-bottom:0}
+.kick{font-size:15px;color:var(--soft);margin:0 0 6px}
+.kick b{color:var(--sky);font-weight:600}.kick b.m{color:var(--pink)}
+.lesson h3{font-size:clamp(28px,3.2vw,36px);font-weight:600;line-height:1.12;margin:0 0 22px}
+.lesson h4{font-size:13px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--sky);margin:36px 0 12px}
+.lesson p,.lesson li{font-size:17px;line-height:1.72}
+.lesson p{margin:0 0 16px}
+ol.steps{list-style:none;counter-reset:s;padding:0;margin:0}
+ol.steps li{counter-increment:s;display:grid;grid-template-columns:2.1em minmax(0,1fr);gap:10px;margin:0 0 10px}
+ol.steps li::before{content:counter(s);width:1.75em;height:1.75em;border-radius:50%;border:1.5px solid var(--sky);color:var(--sky);font-size:14px;font-weight:700;display:grid;place-items:center;margin-top:.2em}
+.remember{border-left:3px solid var(--pink);padding:2px 0 2px 18px;margin:24px 0 0}
+.remember p{margin:0}
+.remember .rl{font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--pink);margin-bottom:4px}
+.prob{border-left:3px solid var(--sky);padding:2px 0 2px 18px;margin:0 0 18px;font-weight:600}
+ol.sol{padding-left:0;margin:0 0 16px;list-style:none;counter-reset:w}
+ol.sol li{counter-increment:w;padding-left:4.4em;position:relative;margin:0 0 8px}
+ol.sol li::before{content:"Step " counter(w);position:absolute;left:0;color:var(--soft);font-size:14px;font-weight:600;top:.2em}
+.answer{font-size:18px!important;padding:12px 0 0;border-top:1px dashed var(--line)}
+.answer span{color:var(--sky);font-weight:700;margin-right:6px}
+.lfoot{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin-top:34px}
+.lfoot .refs{margin:0 auto 0 0}
+button.done{background:transparent;border-color:var(--sky);color:var(--sky)}
+button.done[aria-pressed=true]{background:var(--sky);color:#0a2540}
+a.nxt{font-weight:600;text-decoration:none;min-height:44px;display:flex;align-items:center}
+.goal{background:#0c2c4d;border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin:0 0 10px}
+.goal .gl{font-size:13px!important;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--pink);margin:0 0 8px}
+.goal .gq{white-space:pre-line;margin:0 0 8px}
+.goal ol{list-style:upper-alpha;padding-left:1.7em;margin:0}.goal li{margin:2px 0}
+.lesson h5{font-size:21px;font-weight:600;margin:30px 0 10px;line-height:1.3}
+.lfig{margin:20px 0 24px}
+.lfig svg{max-width:100%;height:auto;display:block;margin:0 auto}
+details.chk{border:1px solid var(--line);border-radius:12px;margin:16px 0;background:rgba(143,211,255,.05)}
+details.chk summary{cursor:pointer;padding:12px 16px;font-size:17px;line-height:1.6;list-style:none;min-height:44px}
+details.chk summary::-webkit-details-marker{display:none}
+details.chk summary .qc{color:var(--sky)}
+details.chk summary::after{content:"Tap to see the answer";display:block;font-size:14px;color:var(--soft);margin-top:2px}
+details.chk[open] summary::after{content:none}
+details.chk .ca{padding:0 16px 14px;margin:0}
+details.chk .ca p{margin:0 0 8px}
+details.chk[open]{border-color:var(--sky)}
+.lpbox{font-family:ui-monospace,Consolas,monospace;font-size:16px;background:#0c2c4d;border:1px solid var(--line);border-radius:10px;padding:12px 18px;margin:4px 0 18px;line-height:1.75;display:inline-block}
+table.voc{border-collapse:collapse;width:100%;margin:4px 0 18px}
+.voc td{padding:9px 10px 9px 0;border-bottom:1px solid var(--line);vertical-align:top;font-size:16px;line-height:1.5}
+.voc td:first-child{font-weight:600;width:38%}
+.mxd td.dg{outline:2px solid var(--sky);outline-offset:-3px}
+.mxd td.one{background:rgba(255,92,138,.22);font-weight:700}
+.mx th{padding:4px 12px;color:var(--soft);font-weight:600;font-size:14px}
+
+.ex{background:rgba(143,211,255,.08);border-left:3px solid var(--sky);padding:8px 12px;border-radius:0 8px 8px 0;margin:8px 0;font-size:15px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:16px}
+button,select{font:inherit;font-weight:600;color:var(--ink);background:#143a63;border:1px solid var(--line);border-radius:10px;min-height:44px;padding:8px 14px;cursor:pointer}
+button.pri{background:var(--sky);color:#0a2540;border-color:var(--sky)}
+button.chip[aria-pressed=true]{background:var(--sky);color:#0a2540}
+select{font-size:16px}
+label.tog{display:flex;gap:8px;align-items:center;min-height:44px;padding:0 6px;cursor:pointer}
+label.tog input{width:20px;height:20px;accent-color:var(--sky)}
+.qh{font-size:14px;color:var(--soft);margin-bottom:6px;display:flex;flex-wrap:wrap;gap:4px 12px}
+.qt{font-size:18px;margin-bottom:12px;white-space:pre-line}
+.opts{display:grid;gap:8px;list-style:none;padding:0;margin:0 0 10px}
+.opts li{border:1px solid var(--line);border-radius:10px;padding:9px 12px;display:grid;grid-template-columns:1.6em minmax(0,1fr);gap:6px}
+.opts li.ok{background:var(--sky);color:#0a2540;border-color:var(--sky);font-weight:600}
+.hid .opts li.ok{background:none;color:inherit;border-color:var(--line);font-weight:400}
+.hid .ans{display:none}
+.hid .reveal{display:block}
+.reveal{display:none;color:var(--sky);font-size:14px;font-weight:600}
+.ans{border-top:1px solid var(--line);padding-top:10px;margin-top:6px;font-size:15px}
+.ans b{color:var(--sky)}
+.warn{color:var(--pink);font-weight:600}
+table.mx{border-collapse:collapse;margin:4px 0 12px}
+table.mx td{border:1px solid var(--line);padding:4px 12px;text-align:center;font-variant-numeric:tabular-nums}
+#qbox{max-width:760px}
+#qbox .opts button{width:100%;text-align:left;display:grid;grid-template-columns:1.6em minmax(0,1fr);gap:6px;font-weight:400;padding:10px 12px}
+#qbox .opts button[aria-pressed=true]{border-color:var(--sky);background:#1b4a7a}
+#qbox .opts button.ok{background:var(--sky);color:#0a2540;font-weight:600}
+#qbox .opts button.bad{background:var(--pink);color:#fff}
+#qbox input[type=text]{font:inherit;font-size:16px;background:#0c2c4d;color:var(--ink);border:1px solid var(--line);border-radius:10px;min-height:44px;padding:8px 12px;width:min(100%,260px)}
+.fb{margin-top:12px;padding:14px;border-radius:12px;background:#0c2c4d;border:1px solid var(--line)}
+.fb h3.y{color:var(--sky)}.fb h3.n{color:var(--pink)}
+.score{font-size:15px;color:var(--soft)}
+.rapid{list-style:none;padding:0;margin:0;columns:2 420px;column-gap:32px}
+.rapid li{break-inside:avoid;padding:8px 0;border-bottom:1px solid var(--line);font-size:15px}
+.rapid .lab{color:var(--soft);font-size:13px;display:block}
+.rapid b{color:var(--sky)}
+.rapid h3{column-span:all;margin-top:18px}
+a{color:var(--sky)}
+@media(prefers-reduced-motion:no-preference){button,nav a{transition:background .15s}}
+</style>
+</head>
+<body>
+<header class="band">
+ <div class="wrap top">
+  <div>
+   <h1>LPP exam kit</h1>
+   <p class="lead">All <b>80 assignment questions</b> from Assignments 1–8, with answers. The exam takes <b>45</b> of them. Each question is linked to a <b>lesson</b> (learn the method so changed numbers don't matter) or marked <b>Memorise</b> (theory: just remember the answer).</p>
+   <ol class="plan">
+    <li><span class="d">Day 1</span><span>Work through the <a href="#tricks">lessons</a>, starting at lesson 0 (about 1.5 hours). Then quiz yourself on Assignments 1–4 until they're all blue.</span></li>
+    <li><span class="d">Day 2</span><span>Quiz on Assignments 5–8, then do the 28 <b>changed-numbers</b> practice questions, then "Not right yet" until it's empty.</span></li>
+    <li><span class="d">Exam day</span><span>Read through <a href="#rapid">Quick revision</a> once (15 min). That's every answer on one page.</span></li>
+   </ol>
+  </div>
+  <figure>
+   <svg viewBox="0 0 330 260" role="img" aria-label="Feasible region of max 2x+4y with y-x≤2 and x+y≤3: four corners, best corner (0.5, 2.5) gives 11">
+    <polygon points="30,230 30,90 65,55 240,230" fill="rgba(143,211,255,.28)" stroke="#8fd3ff" stroke-width="2"/>
+    <line x1="30" y1="230" x2="318" y2="230" stroke="#b9cde3" stroke-width="1.5"/>
+    <line x1="30" y1="230" x2="30" y2="6" stroke="#b9cde3" stroke-width="1.5"/>
+    <line x1="30" y1="90" x2="114" y2="6" stroke="#fff" stroke-width="1.5" stroke-dasharray="5 4"/>
+    <line x1="30" y1="20" x2="254" y2="244" stroke="#fff" stroke-width="1.5" stroke-dasharray="5 4"/>
+    <text x="120" y="20" fill="#fff" font-size="14">y − x = 2</text>
+    <text x="190" y="150" fill="#fff" font-size="14">x + y = 3</text>
+    <circle cx="30" cy="230" r="5" fill="#8fd3ff"/><circle cx="30" cy="90" r="5" fill="#8fd3ff"/><circle cx="240" cy="230" r="5" fill="#8fd3ff"/>
+    <circle cx="65" cy="55" r="8" fill="#ff5c8a"/>
+    <text x="78" y="60" fill="#ff5c8a" font-size="15" font-weight="700">(0.5, 2.5) → 11</text>
+    <text x="36" y="250" fill="#b9cde3" font-size="13">(0,0) → 0</text>
+    <text x="36" y="104" fill="#b9cde3" font-size="13">(0,2) → 8</text>
+    <text x="214" y="250" fill="#b9cde3" font-size="13">(3,0) → 6</text>
+    <text x="96" y="180" fill="#fff" font-size="14">feasible region</text>
+   </svg>
+   <figcaption>A1 Q7–8 in one picture: the region has 4 corners. Plug each into 2x + 4y; the biggest, 11, is the answer.</figcaption>
+  </figure>
+ </div>
+ <div class="wrap">
+  <div class="map" id="map"></div>
+  <div class="count" id="count"></div>
+ </div>
+</header>
+
+<nav><div class="wrap">
+ <a href="#tricks" data-n="tricks">1 · Learn</a>
+ <a href="#answers" data-n="answers">2 · All answers</a>
+ <a href="#quiz" data-n="quiz">3 · Quiz me</a>
+ <a href="#rapid" data-n="rapid">4 · Quick revision</a>
+ <button type="button" class="tocbtn" id="tocBtn" aria-haspopup="dialog" aria-controls="drawer">☰ Lessons</button>
+</div></nav>
+<dialog class="drawer" id="drawer" aria-label="Lessons"><div class="din">
+ <div class="dhead"><p>Lessons</p><button type="button" id="drawerX" aria-label="Close the lessons list">✕</button></div>
+ <p class="dprog" id="dprog"></p>
+ <div class="toc" id="toc" role="navigation" aria-label="Lessons"></div>
+</div></dialog>
+
+<main>
+<section class="band" data-v="tricks"><div class="wrap">
+ <div class="learn">
+  <div class="lessons">
+   <h2>Learn LP from scratch</h2>
+   <p class="lintro">Never studied LP? That's fine: these start from zero. Begin at lesson 0 and go in order (about 6 minutes each). Each lesson shows you a real exam question first, explains everything you need from scratch with pictures and quick checks, then shows you the method and lets you solve the real question yourself.</p>
+   <p class="lprog" id="lprog"></p>
+   <div id="lessonList"></div>
+  </div>
+ </div>
+</div></section>
+
+<section class="band" data-v="answers"><div class="wrap">
+ <h2>Every question with its answer and why</h2>
+ <div class="bar" id="afil"></div>
+ <div class="bar"><label class="tog"><input type="checkbox" id="hide"> Hide answers (tap a card to reveal it)</label></div>
+ <div class="grid" id="alist"></div>
+</div></section>
+
+<section class="band" data-v="quiz"><div class="wrap">
+ <h2>Quiz me</h2>
+ <div class="bar">
+  <select id="pool" aria-label="Which questions">
+   <option value="todo">Not right yet (start here)</option>
+   <option value="all">All 80 assignment questions</option>
+   <option value="a1">Assignment 1</option><option value="a2">Assignment 2</option><option value="a3">Assignment 3</option><option value="a4">Assignment 4</option>
+   <option value="a5">Assignment 5</option><option value="a6">Assignment 6</option><option value="a7">Assignment 7</option><option value="a8">Assignment 8</option>
+   <option value="twist">Changed-numbers practice (28)</option>
+   <option value="wrong">Only ones I got wrong</option>
+  </select>
+  <label class="tog"><input type="checkbox" id="shuf" checked> Shuffle options</label>
+  <button id="reset" type="button">Reset my progress</button>
+ </div>
+ <p class="score" id="score"></p>
+ <div id="qbox" class="card"></div>
+</div></section>
+
+<section class="band" data-v="rapid"><div class="wrap">
+ <h2>Quick revision: all 80 answers</h2>
+ <p class="soft">Read this once on exam morning.</p>
+ <ul class="rapid" id="rlist"></ul>
+</div></section>
+</main>
+
+<script>
+{
+const L='ABCDEF';
+const T=[
+{n:1,l:1,t:'Graph LPs: the corner-point method',s:['Turn every constraint into a line (replace ≤ / ≥ with =).','Corners are where two lines cross, or where a line hits an axis. Keep only corners that obey every constraint.','Put each corner into the objective. The biggest value is the max (smallest is the min). Number of corners = number of vertices.'],x:'Red flags: (a) Two constraints contradict each other, e.g. x + y ≤ 4 and 5x + 5y ≥ 25 (which is x + y ≥ 5), so there is <b>no feasible region</b>. (b) The region runs off forever in a direction where the objective keeps growing, so the answer is <b>∞ (unbounded)</b>. (c) Two "=" constraints with two variables: just solve them; that one point is the answer.',r:'A1 Q4, Q7, Q8 · A2 Q6, Q10'},
+{n:2,l:1,t:'How many solutions do 2 equations have?',s:['Write a₁x + b₁y = c₁ and a₂x + b₂y = c₂.','If a₁/a₂ = b₁/b₂ = c₁/c₂, it is the same line: <b>infinitely many</b>.','If a₁/a₂ = b₁/b₂ but c₁/c₂ is different, the lines are parallel: <b>0</b>.','If a₁/a₂ ≠ b₁/b₂, the lines cross once: <b>exactly 1</b>.'],x:'A linear system can never have exactly 2 solutions. It has 0, 1 or ∞.',r:'A1 Q9, Q10'},
+{n:3,l:1,t:'"Add the constraints" trick',s:['If the LP has only "=" constraints and asks for the value, add (or subtract) the constraints.','If the left side becomes exactly the objective, the answer is the same sum of the right sides.'],x:'5x + 7y + 3z = 2 plus −2x + 3y − z = 5 gives 3x + 10y + 2z = 7, which is the objective. So the answer is 7.',r:'A2 Q8'},
+{n:4,l:1,t:'Find m in a linear combination',s:['Write (m, a, b) = c·u + d·v.','Use the two components that have no m. That gives two equations in c and d; add or subtract to solve them.','Put c and d into the remaining component to get m.'],x:'(m, 8, −1) = c(2,1,3) + d(−1,2,−2): c + 2d = 8 and 3c − 2d = −1. Adding gives 4c = 7, so c = 7/4 and d = 25/8. Then m = 2c − d = 3/8.',r:'A2 Q9'},
+{n:5,l:1,t:'Matrix facts',s:['n×n matrix with 1s strictly below the diagonal (0s elsewhere): rank = <b>n − 1</b>. Same for strictly above.','Lower triangular and symmetric means <b>diagonal</b>.','A is invertible ⇔ Ax = 0 has only the trivial (zero) solution.'],x:'8×8 gives rank 7; 6×6 gives rank 5.',r:'A2 Q1, Q3, Q5'},
+{n:6,l:1,t:'Subspace · cone · affine · convex: quick tests',s:['<b>Subspace</b>: put in x = y = z = 0. If you get 0 = 0, it passes. Any "+1" or "= 5" fails.','<b>Cone</b>: multiply a point by 10. Is it still inside? Sets with a box/bound (−2 ≤ x ≤ 4) or "= 5" fail.','<b>Affine</b>: only "=" equations (lines, planes).','<b>Convex but not affine</b>: regions with ≤ / ≥ (quadrant, filled disk).','<b>≤</b> gives a half-space; <b>=</b> gives a hyperplane.'],x:'',r:'A2 Q2 · A3 Q6, Q8, Q10'},
+{n:7,l:1,t:'Is the function convex?',s:['Convex ⇔ second derivative f″ ≥ 0 everywhere on the domain.','Convex: x², x⁴, 1/x (x > 0), eˣ, |x|.','Not convex: <b>x³</b> (f″ = 6x is negative for x < 0), −x², log x.'],x:'',r:'A3 Q4, Q9'},
+{n:8,l:1,t:'Reading a simplex form (max problem)',s:['Look at the objective, e.g. Z = 20 − 3x₄ − x₅.','All coefficients ≤ 0: <b>optimal</b>; nothing can enter.','Any coefficient positive: <b>not optimal</b>; that variable can enter.','Optimal solution: variables in the objective (non-basic) = 0; each basic variable = the number on the right of its row.','Optimal value = the constant in the objective.'],x:'Bland\'s rule: when there is a tie, pick the <b>smallest index</b>.',r:'A4 Q5–Q10'},
+{n:9,l:1,t:'Writing the dual',s:['Max becomes Min.','The new objective uses the right-hand-side numbers.','Each primal variable gives one dual constraint: read down that variable\'s column. Its objective coefficient goes on the right side.','Signs (primal is max): constraint ≤ gives y ≥ 0; ≥ gives y ≤ 0; = gives y free.','Primal variable x ≥ 0 gives a dual constraint with "≥"; x ≤ 0 gives "≤"; x free gives "=".'],x:'max 11x₁ + 19x₂, 2x₁ + x₂ ≤ 6, 3x₁ − 2x₂ ≤ 8, x ≤ 0 → min 6y₁ + 8y₂, 2y₁ + 3y₂ ≤ 11, y₁ − 2y₂ ≤ 19, y ≥ 0.',r:'A5 Q6, Q7, Q8'},
+{n:10,l:1,t:'Farkas lemma and separating hyperplanes',s:['<b>Farkas</b> (Ax = b, x ≥ 0 has no solution): for each option y, compute yᵀA (y dotted with each column) and yᵀb. The right y has yᵀA ≥ 0 and yᵀb < 0.','<b>Strict separation always works</b> for a <b>closed and convex</b> set and a point outside it.','It <b>can fail</b> if the set is open (uses strict <) or is not convex (the outside of a circle, or just the circle ring).','Separating two regions: find the range of x + y on each (e.g. ≤ 2 and ≥ 4). Any x + y = d with d strictly between them works.'],x:'',r:'A5 Q1, Q2, Q3, Q10'},
+{n:11,l:1,t:'Zero-sum games (row maximises, column minimises)',s:['Row plays one row: the column player picks the <b>smallest</b> number in that row.','Column plays a mix y: for each row, multiply its entries by y and add. The row player picks the <b>largest</b> total.','Row plays a mix x: for each column, multiply its entries by x and add. The column player picks the <b>smallest</b> total.','Column player\'s payoff = −(row player\'s payoff).'],x:'',r:'A6 Q3, Q5, Q6, Q7'},
+{n:12,l:1,t:'Max flow / min cut',s:['Flow along one path = the <b>smallest</b> capacity on that path.','Capacity of a cut S = add the edges going <b>from S to outside</b> only. Ignore edges coming back into S.','Max flow = min cut. Check every option and take the smallest.','All capacities are multiples of k, so the max flow is a multiple of k.','Every edge +1: F + 1 ≤ F′ ≤ F + |E|.'],x:'',r:'A7 Q3, Q6, Q7, Q8, Q9'},
+{n:13,l:1,t:'Set cover, matching and rounding',s:['Smallest set cover: first check whether one set has everything; if not, try the biggest set plus one more.','0 ≤ xₑ ≤ 1 is an <b>LP relaxation</b>. xₑ ∈ {0, 1} is the <b>integer program</b>.','Round "pick e if xₑ > 1/2": <b>always a matching</b>, but it can give 0 (when all xₑ = 1/2).','Round "pick e with probability xₑ/2": <b>randomized</b>, and it <b>need not</b> be a matching.','Rounding is repeated to get a set cover <b>with high probability</b>.'],x:'',r:'A8 Q1–Q6'},
+{n:14,l:0,t:'Machine learning as an LP',s:['Supervised learning gets examples <b>with labels / target values</b>.','The data values (even x₁², x₁x₂) are fixed numbers; the unknown coefficients a₀…a₅ are the LP variables.','L₁ error = sum of <b>absolute</b> errors. It can be written as an LP using helper variables.','L₂ error = sum of squares, which is <b>not</b> an LP.'],x:'',r:'A8 Q7–Q10'}
+];
+/* Detail + worked example per trick: d = paragraphs, e = {q, s: steps, a: answer}, e2 = optional second example */
+const TD={
+1:{d:[`The <b>feasible region</b> is every point that obeys all the constraints at once. For a 2-variable LP it is a flat polygon on the graph. The best value of a linear objective is <b>always at a corner</b> of that polygon, so you never have to check the inside: list the corners, plug each in, pick the winner.`,
+`<b>Which side of a line?</b> Test the origin (0, 0). For x + y ≤ 4: 0 ≤ 4 is true, so the region is the origin's side. For x + y ≥ 4: 0 ≥ 4 is false, so it is the other side. "x, y ≥ 0" just means: stay in the top-right quarter.`,
+`<b>Finding a corner where two lines cross:</b> solve the two equations together (subtract one from the other to kill a variable). <b>Where a line hits an axis:</b> put x = 0 to get the y-intercept, and y = 0 to get the x-intercept.`,
+`<b>Twists:</b> If two corners give the same best value, every point on the edge between them is optimal (<b>infinitely many optimal solutions</b>). For a <b>min</b> problem do exactly the same, just pick the smallest value. If the region is open in the direction the objective improves, the answer is <b>unbounded</b>. If no point obeys all the constraints, it is <b>infeasible</b>.`],
+e:{q:`Maximise Z = 3x + 2y subject to x + y ≤ 4, x + 3y ≤ 6, x ≥ 0, y ≥ 0.`,
+s:[`Lines: x + y = 4 hits the axes at (4, 0) and (0, 4). x + 3y = 6 hits them at (6, 0) and (0, 2).`,
+`Throw away intercepts that break the other constraint: (0, 4) gives x + 3y = 12 > 6, so it fails. (6, 0) gives x + y = 6 > 4, so it fails.`,
+`Where the two lines cross: (x + 3y) − (x + y) = 6 − 4, so 2y = 2, y = 1, and then x = 3. Corner (3, 1).`,
+`Corners: (0, 0), (4, 0), (3, 1), (0, 2). That is 4 vertices.`,
+`Z at each: 0, 12, 11, 4.`],
+a:`Max Z = <b>12</b> at (4, 0). (If it asked for the min, the answer would be 0 at (0, 0).)`}},
+2:{d:[`Each equation in x and y is a straight line. Two lines can only do three things: <b>cross once</b> (1 solution), be <b>parallel</b> and never meet (0 solutions), or be the <b>same line</b> (every point on it is a solution, so ∞). That is why the answer can never be 2, 3 or any other number.`,
+`The ratio test just checks the slopes. Equal a/b ratios mean the same slope, so the lines are parallel or identical, and the c ratio decides which.`,
+`<b>If a coefficient is 0</b> (so a ratio would divide by zero), use the cross-product instead: compute a₁b₂ − a₂b₁. If it is not 0, there is exactly one solution. If it is 0, check whether one equation is a multiple of the other (∞) or not (0).`,
+`<b>Words they may use:</b> 0 solutions = inconsistent. 1 solution = consistent and independent (unique). ∞ = consistent and dependent.`],
+e:{q:`How many solutions? (a) 2x + 3y = 6 and 4x + 6y = 12. (b) 2x + 3y = 6 and 4x + 6y = 10. (c) 2x + 3y = 6 and x − y = 1.`,
+s:[`(a) Ratios: 2/4 = 1/2, 3/6 = 1/2, 6/12 = 1/2. All equal, so it is the same line: <b>infinitely many</b>.`,
+`(b) 2/4 = 3/6 = 1/2, but 6/10 = 3/5 ≠ 1/2. Parallel lines: <b>0 solutions</b>.`,
+`(c) 2/1 = 2 but 3/(−1) = −3. Different, so <b>exactly 1</b>. (To find it: x = 1 + y, so 2 + 2y + 3y = 6, y = 4/5, x = 9/5.)`],
+a:`(a) ∞ · (b) 0 · (c) 1`},
+e2:{q:`Twist: for which k does 2x + ky = 4, 4x + 6y = 8 have infinitely many solutions?`,
+s:[`Need 2/4 = k/6 = 4/8. 2/4 = 1/2 and 4/8 = 1/2 already match.`,`So k/6 = 1/2, giving k = 3. Any other k gives exactly 1 solution.`],a:`k = <b>3</b>`}},
+3:{d:[`If every constraint is an equation "=", then every feasible point satisfies all of them exactly. If the objective can be built by adding up multiples of the constraint left-hand sides, then the objective has the <b>same value at every feasible point</b>. So max = min = that number, with no graphing needed.`,
+`<b>General version:</b> find numbers p, q (one per constraint) so that p·(row 1) + q·(row 2) has exactly the objective's coefficients. Match x, y and z one at a time; that gives small equations for p and q. Then the answer is p·(right side 1) + q·(right side 2).`,
+`<b>When it does not work:</b> if no such p, q exist (the coefficients will not match), you have to solve the LP normally. Also the constraints must have at least one solution with x, y, z ≥ 0. In the exam questions they always do.`],
+e:{q:`Maximise 3x + y + 2z subject to x + y + z = 4, x − y = 1, x, y, z ≥ 0.`,
+s:[`Want p(x + y + z) + q(x − y) = 3x + y + 2z.`,
+`Match z: p = 2. Match x: p + q = 3, so q = 1. Check y: p − q = 2 − 1 = 1 ✓ (it matches the objective's y coefficient).`,
+`Answer = p·4 + q·1 = 2·4 + 1·1 = 9.`,
+`Sanity check with a real point: y = 0 gives x = 1, z = 3. Objective = 3 + 0 + 6 = 9 ✓`],
+a:`The value is <b>9</b> (it is the same at every feasible point, so max = min = 9).`}},
+4:{d:[`"(m, a, b) is a linear combination of u and v" means you can find numbers c and d with c·u + d·v = (m, a, b). Write it out component by component and you get 3 equations.`,
+`Two of the equations do not contain m, so they fix c and d. The third equation then tells you m. Two vectors form a plane through the origin, and m is the single value that puts your vector into that plane.`,
+`<b>Same question, other wording:</b> "for which m are the three vectors linearly dependent?" or "for which m does the vector lie in the span of u and v?". Same answer. <b>Shortcut:</b> put the three vectors as rows of a 3×3 matrix and set the determinant = 0.`],
+e:{q:`Find m so that (m, 5, 4) is a linear combination of u = (1, 2, 1) and v = (3, 1, 2).`,
+s:[`c(1, 2, 1) + d(3, 1, 2) = (c + 3d, 2c + d, c + 2d).`,
+`Use the components without m: 2c + d = 5 and c + 2d = 4.`,
+`Double the second: 2c + 4d = 8. Subtract the first: 3d = 3, so d = 1. Then c = 4 − 2 = 2.`,
+`m = c + 3d = 2 + 3 = 5.`,
+`Check: 2(1, 2, 1) + 1(3, 1, 2) = (5, 5, 4) ✓. Determinant check: m(4 − 1) − 5(2 − 3) + 4(1 − 6) = 3m − 15 = 0, so m = 5 ✓`],
+a:`m = <b>5</b>`}},
+5:{d:[`<b>Rank</b> = how many rows are truly independent (no row can be built from the others). Easy way: count the non-zero rows after you row-reduce to a staircase shape.`,
+`<b>1s strictly below the diagonal:</b> the first row is all zeros, and the last column is all zeros too. The remaining n − 1 rows form a staircase (each row has one more 1 than the row above), so they are independent. Rank = n − 1. Strictly above the diagonal is the same picture flipped.`,
+`<b>Do not mix these up:</b> 1s <b>on and below</b> the diagonal (lower triangular all-ones) has rank n, because the diagonal is non-zero. A matrix of all 1s has rank 1, because every row is the same. The identity matrix has rank n.`,
+`<b>Lower triangular + symmetric:</b> lower triangular means everything above the diagonal is 0. Symmetric means the entry above equals the one below. So everything below is 0 too, leaving only the diagonal.`,
+`<b>Invertible means all of these at once</b> (any one implies the rest): det ≠ 0; rank = n; Ax = 0 has only x = 0; the columns are independent; Ax = b has exactly one solution for every b.`],
+e:{q:`(a) Rank of the 5×5 matrix with 1s strictly below the diagonal? (b) Is A = [[1, 2], [2, 4]] invertible?`,
+s:[`(a) Rows: (0,0,0,0,0), (1,0,0,0,0), (1,1,0,0,0), (1,1,1,0,0), (1,1,1,1,0).`,
+`The first row is zero, and the other 4 rows form a staircase, so they are independent. Rank = 4 = n − 1.`,
+`(b) det = 1·4 − 2·2 = 0, so it is <b>not</b> invertible.`,
+`You can also see this because Ax = 0 has a non-zero solution: x = (2, −1) gives 2 − 2 = 0 and 4 − 4 = 0.`],
+a:`(a) <b>4</b> · (b) <b>Not invertible</b> (rank 1)`}},
+6:{d:[`<b>Subspace:</b> contains 0, and adding any two points or scaling a point by any number (even negative) stays inside. It looks like a line or plane <b>through the origin</b>, given by equations "= 0".`,
+`<b>Affine set:</b> a subspace that may have been shifted. Equations "= something" (a line or plane anywhere). If you take two points in it, the whole infinite line through them is in it.`,
+`<b>Cone:</b> scaling a point by any number ≥ 0 stays inside: from the origin outward, like a beam. Examples: the quadrant x, y ≥ 0, or x ≥ y. A convex cone is also closed under adding points.`,
+`<b>Convex set:</b> the straight segment between any two points stays inside. It has no dents and no holes. Examples: filled disk, triangle, half-space.`,
+`<b>Ladder:</b> subspace ⇒ affine ⇒ convex. Subspace ⇒ convex cone ⇒ convex. A circle <b>line</b> (x² + y² = 1) is not convex because the segment between two points cuts through the middle. A <b>filled</b> disk (≤ 1) is convex.`],
+e:{q:`Classify each set in ℝ²/ℝ³: (a) x + 2y − z = 0 (b) x + y = 5 (c) x ≥ 0, y ≥ 0 (d) x² + y² ≤ 1 (e) x² + y² = 1 (f) −2 ≤ x ≤ 4`,
+s:[`(a) Put in 0: 0 = 0 ✓, and it is an "=" equation, so it is a <b>subspace</b> (and therefore also affine, a convex cone and convex).`,
+`(b) Put in 0: 0 = 5 ✗, so not a subspace. Only "=", so it is <b>affine</b> (and convex). Scale (5, 0) by 10 to get (50, 0), where x + y = 50 ≠ 5, so it is not a cone.`,
+`(c) Scale (1, 2) by 10 to get (10, 20), still ≥ 0 ✓. It is a <b>convex cone</b>, but it uses ≥ so it is not affine.`,
+`(d) A filled disk: <b>convex only</b>. Scale (1, 0) by 10 to get (10, 0), which is outside, so it is not a cone.`,
+`(e) A circle line: <b>none of them</b> (not even convex).`,
+`(f) A slab between two lines: <b>convex</b>, but it is bounded so it is not a cone, and it uses ≤ so it is not affine.`],
+a:`Subspace · affine · convex cone · convex · none · convex`}},
+7:{d:[`A convex function is shaped like a <b>bowl / cup ∪</b>: the straight chord between any two points on the graph lies <b>on or above</b> the graph.`,
+`<b>Test:</b> take the second derivative f″(x). If f″ ≥ 0 at every x in the domain, the function is convex. If f″ is negative anywhere, it is not convex there. Watch the <b>domain</b>: x³ is not convex on all of ℝ, but it is convex on x ≥ 0.`,
+`<b>Building rules (no calculus needed):</b> sum of convex functions is convex; a positive number times a convex function is convex; the max of convex functions is convex. Linear functions (ax + b) count as convex <i>and</i> concave.`,
+`<b>No second derivative?</b> |x| has a sharp corner at 0, but it is a V shape, so the chord is always above the graph: convex.`,
+`<b>Two variables:</b> x² + y² is convex (a bowl). xy is <b>not</b> convex (a saddle shape).`],
+e:{q:`Which are convex on ℝ? (a) f(x) = e²ˣ + x² (b) g(x) = x³ − 3x (c) h(x) = −x² (d) k(x) = |x| + 4x`,
+s:[`(a) f″ = 4e²ˣ + 2 > 0 always, so <b>convex</b>.`,
+`(b) g″ = 6x. At x = −1, g″ = −6 < 0, so <b>not convex</b> (it is convex only for x ≥ 0).`,
+`(c) h″ = −2 < 0, so <b>not convex</b> (it is concave, an upside-down bowl).`,
+`(d) |x| is convex and 4x is linear; convex + linear is <b>convex</b>.`],
+a:`(a) and (d) are convex`}},
+8:{d:[`The simplex method writes the LP as a <b>dictionary</b>: each <b>basic</b> variable equals a constant plus or minus the <b>non-basic</b> ones, and the objective is written the same way.`,
+`<b>Current solution:</b> set every non-basic variable (the ones on the right side) to 0. Then each basic variable = its constant, and Z = the objective's constant. It is feasible if all the constants are ≥ 0.`,
+`<b>Optimal?</b> (max problem) If every coefficient in the Z row is ≤ 0, raising any variable would only lower Z, so this is <b>optimal</b>. A positive coefficient means raising that variable raises Z, so it should <b>enter</b>. (For a min problem, flip it: optimal when all coefficients are ≥ 0.)`,
+`<b>Who enters?</b> Dantzig's rule: the largest positive coefficient. <b>Bland's rule</b>: the positive coefficient with the <b>smallest index</b>. Bland's rule prevents cycling.`,
+`<b>Who leaves? (ratio test)</b> Only look at rows where the entering variable has a <b>negative</b> coefficient. For each, compute constant ÷ |coefficient|. The smallest ratio leaves (for a tie under Bland's rule, the smallest index). If no row has a negative coefficient, the LP is <b>unbounded</b>.`],
+e:{q:`Dictionary:<br>x₄ = 8 − 2x₁ + x₂ − x₃<br>x₅ = 6 − x₁ − x₃<br>x₆ = 4 + x₁ − 2x₃<br>Z = 10 + 2x₁ − x₂ + 3x₃<br>Is it optimal? Which variable enters and leaves under Bland's rule, and under the largest-coefficient rule?`,
+s:[`Current solution: x₁ = x₂ = x₃ = 0, so x₄ = 8, x₅ = 6, x₆ = 4, Z = 10.`,
+`The Z row has positive coefficients (+2 for x₁, +3 for x₃), so it is <b>not optimal</b>.`,
+`<b>Bland's rule:</b> the positive coefficients are on x₁ and x₃, and the smallest index is <b>x₁</b>. Ratio test on rows where x₁ has a negative coefficient: x₄ gives 8/2 = 4 and x₅ gives 6/1 = 6. (x₆ has +x₁, so skip it.) The smallest is 4, so <b>x₄ leaves</b>.`,
+`<b>Largest coefficient:</b> +3, so <b>x₃</b> enters. Ratios: x₄ gives 8/1 = 8, x₅ gives 6/1 = 6, x₆ gives 4/2 = 2. The smallest is 2, so <b>x₆ leaves</b>.`],
+a:`Not optimal. Bland's rule: x₁ in, x₄ out. Largest coefficient: x₃ in, x₆ out.`},
+e2:{q:`If instead Z = 20 − 3x₄ − x₅ with x₁ = 3 − x₄ + x₅, x₂ = 5 − 2x₄ − x₅?`,s:[`All Z coefficients are negative, so it is optimal.`,`Set x₄ = x₅ = 0: x₁ = 3, x₂ = 5.`],a:`Optimal: x = (3, 5, 0, 0, 0), Z = <b>20</b>`}},
+9:{d:[`Every LP has a partner LP called the <b>dual</b>. It gets <b>one variable per primal constraint</b> (y₁, y₂, …) and <b>one constraint per primal variable</b>.`,
+`<b>Recipe (primal is max):</b> 1) Write Min. 2) Objective = Σ (right-hand side × y). 3) For each primal variable xⱼ, read its <b>column</b> (its coefficients down all the constraints); those become the left side of one dual constraint, and xⱼ's objective coefficient becomes the right side. 4) Fix the signs with the table on the left.`,
+`<b>Memory aid "sensible / odd / bizarre":</b> for a max problem, ≤ is sensible, so y ≥ 0 (sensible). ≥ is odd, so y ≤ 0 (odd). = is bizarre, so y is free. And x ≥ 0 (sensible) gives a sensible dual constraint ≥, x ≤ 0 gives ≤, and x free gives =. If the <b>primal is min</b>, read the same table backwards.`,
+`<b>Duality facts they ask:</b> the dual of the dual is the primal. <b>Weak duality:</b> any feasible max value ≤ any feasible min value. <b>Strong duality:</b> at the optimum the two values are equal. If the primal is unbounded, the dual is infeasible.`],
+e:{q:`Write the dual of: max 3x₁ + 5x₂ s.t. x₁ + 2x₂ ≤ 10, 3x₁ + x₂ ≥ 6, x₁ − x₂ = 1, x₁ ≥ 0, x₂ free.`,
+s:[`Dual variables y₁, y₂, y₃ (one per constraint). Objective: <b>min 10y₁ + 6y₂ + y₃</b> (the right-hand sides).`,
+`Signs: constraint 1 is ≤, so y₁ ≥ 0. Constraint 2 is ≥, so y₂ ≤ 0. Constraint 3 is =, so y₃ is free.`,
+`Column of x₁: (1, 3, 1), objective coefficient 3, and x₁ ≥ 0 gives "≥": <b>y₁ + 3y₂ + y₃ ≥ 3</b>.`,
+`Column of x₂: (2, 1, −1), objective coefficient 5, and x₂ free gives "=": <b>2y₁ + y₂ − y₃ = 5</b>.`],
+a:`min 10y₁ + 6y₂ + y₃ s.t. y₁ + 3y₂ + y₃ ≥ 3, 2y₁ + y₂ − y₃ = 5, y₁ ≥ 0, y₂ ≤ 0, y₃ free`}},
+10:{d:[`<b>Farkas lemma</b> says exactly one of these is true: (I) Ax = b has a solution with x ≥ 0, <b>or</b> (II) there is a y with yᵀA ≥ 0 (every entry) and yᵀb < 0. The y in (II) is a <b>certificate</b> that (I) is impossible.`,
+`<b>Why:</b> multiply the equations by the weights y and add them. You get (yᵀA)·x = yᵀb. If all the coefficients yᵀA are ≥ 0 and x ≥ 0, the left side is ≥ 0, but the right side yᵀb is negative. That is a contradiction, so no such x exists.`,
+`<b>How to check an option y:</b> for each column of A, compute y · column; they must all be ≥ 0. Then compute y · b; it must be < 0. Both must hold.`,
+`<b>Separating hyperplane:</b> a closed convex set C and a point p outside it can always be split by a line/plane aᵀx = d, with C strictly on one side and p strictly on the other. It can fail if C is <b>not closed</b> (an open set, where p may sit on its edge) or <b>not convex</b> (e.g. the ring x² + y² = 1 with p = (0, 0) in the middle).`,
+`<b>Separating two regions with x + y = d:</b> find the largest x + y on one region and the smallest x + y on the other. Any d strictly between them works.`],
+e:{q:`A = [[1, 1], [2, 1]], b = (1, −1). Ax = b, x ≥ 0 has no solution. Which y is a Farkas certificate? (A) (1, 0) (B) (0, 1) (C) (1, −1) (D) (−1, 0)`,
+s:[`Columns of A: (1, 2) and (1, 1).`,
+`(A) y = (1, 0): yᵀA = (1, 1) ≥ 0 ✓, but yᵀb = 1, not < 0 ✗.`,
+`(B) y = (0, 1): yᵀA = (2, 1) ≥ 0 ✓, and yᵀb = −1 < 0 ✓.`,
+`(C) y = (1, −1): yᵀA = (1 − 2, 1 − 1) = (−1, 0), and −1 < 0 ✗.`,
+`(D) y = (−1, 0): yᵀA = (−1, −1) ✗.`,
+`This makes sense: row 2 says 2x₁ + x₂ = −1, which can never happen when x₁, x₂ ≥ 0.`],
+a:`<b>(B) y = (0, 1)</b>`},
+e2:{q:`Find a line x + y = d separating S₁ = {x, y ≥ 0, x + y ≤ 2} from S₂ = {x + y ≥ 4}.`,s:[`On S₁, x + y is at most 2. On S₂, x + y is at least 4.`,`Any d with 2 < d < 4 works.`],a:`e.g. <b>x + y = 3</b>`}},
+11:{d:[`Matrix A: the row player picks a row, the column player picks a column, and the row player <b>wins</b> the number in that cell (the column player loses it). The row player wants big numbers and the column player wants small ones.`,
+`<b>Pure strategies:</b> the row player's safe value (<b>maximin</b>) is the largest of the row minimums. The column player's safe value (<b>minimax</b>) is the smallest of the column maximums. If they are equal, that cell is a <b>saddle point</b> (pure Nash equilibrium): it is the smallest in its row and the biggest in its column.`,
+`<b>Mixed strategies:</b> players randomise with probabilities. Against a mix, compute the expected payoff of each pure reply (a weighted average); the opponent picks the best one for them. <b>Minimax theorem (von Neumann):</b> with mixing, max-min = min-max = the <b>value</b> of the game.`,
+`<b>2×2 shortcut</b> (no saddle point), for [[a, b], [c, d]]: the row player plays row 1 with probability p = (d − c)/(a − b − c + d). The value is (ad − bc)/(a − b − c + d).`,
+`<b>Yao's principle:</b> the best <i>randomised</i> algorithm's worst-case expected cost is ≥ the best <i>deterministic</i> algorithm's expected cost on any one random input distribution. Use it to prove lower bounds.`],
+e:{q:`A = [[3, −1, 2], [1, 4, 0]]. (a) Pure maximin and minimax? (b) Column plays y = (½, 0, ½). What does the row player get? (c) Row plays x = (½, ½). What is guaranteed?`,
+s:[`(a) Row minimums: −1 and 0, so maximin = 0 (row 2). Column maximums: 3, 4, 2, so minimax = 2 (column 3). 0 ≠ 2, so there is no saddle point and the value is between 0 and 2.`,
+`(b) Row 1: 3·½ + 2·½ = 2.5. Row 2: 1·½ + 0·½ = 0.5. The row player picks row 1 and gets <b>2.5</b>.`,
+`(c) Column 1: ½·3 + ½·1 = 2. Column 2: ½·(−1) + ½·4 = 1.5. Column 3: ½·2 + ½·0 = 1. The column player picks the smallest, so the row player is guaranteed <b>1</b>.`],
+a:`(a) 0 and 2 · (b) 2.5 · (c) 1`},
+e2:{q:`2×2 game [[3, −1], [−2, 4]]: optimal mix and value?`,s:[`Row minimums: −1 and −2, so maximin = −1. Column maximums: 3 and 4, so minimax = 3. No saddle point.`,`Denominator = 3 − (−1) − (−2) + 4 = 10. p = (4 − (−2))/10 = 0.6.`,`Value = (3·4 − (−1)(−2))/10 = 10/10 = 1. Check: column 1 gives 0.6·3 + 0.4·(−2) = 1 ✓`],a:`Row plays (0.6, 0.4), value = <b>1</b>`}},
+12:{d:[`A network has a source s, a sink t and edges with capacities (maximum amount per edge). A <b>flow</b> sends stuff from s to t without exceeding any capacity, and what enters a middle node must also leave it.`,
+`<b>Finding the max flow by hand:</b> pick a path s → … → t and push as much as its weakest edge allows. Reduce the remaining capacities. Repeat until no path has room left. Add up everything you pushed.`,
+`<b>A cut</b> splits the nodes into S (containing s) and the rest (containing t). Its capacity is the sum of edges going <b>from S out to the other side</b>. Edges pointing back into S do not count. Every unit of flow must cross every cut, so flow ≤ every cut.`,
+`<b>Max-flow = min-cut:</b> the biggest flow equals the smallest cut. So if you find a flow and a cut with the same number, both are optimal.`,
+`<b>Facts:</b> if all capacities are integers, there is an integer max flow. If every capacity is multiplied by k, the max flow is multiplied by k. If every capacity is increased by 1, every cut grows by (its number of edges), which is between 1 and |E|, so F + 1 ≤ F′ ≤ F + |E|.`],
+e:{q:`Edges: s→a 4, s→b 3, a→b 2, a→t 3, b→t 5. Find the max flow and a min cut.`,
+s:[`Path s→a→t: min(4, 3) = 3. Remaining: s→a 1, a→t 0.`,
+`Path s→b→t: min(3, 5) = 3. Remaining: s→b 0, b→t 2.`,
+`Path s→a→b→t: min(1, 2, 2) = 1. Now s has no room left (s→a 0, s→b 0).`,
+`Total flow = 3 + 3 + 1 = <b>7</b>.`,
+`Cuts: S = {s} gives 4 + 3 = 7. S = {s, a} gives s→b 3 + a→b 2 + a→t 3 = 8. S = {s, b} gives s→a 4 + b→t 5 = 9. S = {s, a, b} gives 3 + 5 = 8. Smallest = 7 ✓`],
+a:`Max flow = min cut = <b>7</b> (cut S = {s})`}},
+13:{d:[`<b>Set cover:</b> given a universe of elements and some sets, pick the <b>fewest</b> sets whose union is everything. By hand: check whether 1 set suffices, then 2 (start with the biggest set and see what is missing), and so on.`,
+`<b>As an integer program:</b> x_S = 1 if set S is picked. Minimise Σ x_S such that every element e has Σ (over sets containing e) x_S ≥ 1. With x_S ∈ {0, 1} it is the exact integer program (hard to solve). Allowing 0 ≤ x_S ≤ 1 gives the <b>LP relaxation</b> (easy to solve, and its value ≤ the true optimum).`,
+`<b>Matching:</b> a set of edges where no two share a vertex. LP: maximise Σ xₑ such that the edges at each vertex sum to ≤ 1, with 0 ≤ xₑ ≤ 1.`,
+`<b>Rounding the LP back to an answer:</b> "keep e if xₑ > ½": two kept edges at one vertex would sum to more than 1, which is impossible, so it is <b>always a valid matching</b>. But if every xₑ = ½, you keep nothing (0 edges). "Keep e with probability xₑ/2" is <b>randomised</b>, and two edges at the same vertex can both get picked, so it is <b>not always</b> a matching.`,
+`<b>Randomised rounding for set cover:</b> pick each set with probability x_S. Repeat this about log n times so that every element is covered <b>with high probability</b>. The cost is O(log n) × the LP value.`],
+e:{q:`U = {1, 2, 3, 4, 5, 6}. Sets: A = {1, 2, 3}, B = {3, 4}, C = {4, 5, 6}, D = {1, 4, 6}, E = {2, 5}. What is the smallest cover?`,
+s:[`No single set has all 6 elements, so the answer is at least 2.`,
+`Start with a biggest set, A = {1, 2, 3}. Missing: {4, 5, 6}. C = {4, 5, 6} fills that exactly.`,
+`A ∪ C = {1, 2, 3, 4, 5, 6} ✓`],
+a:`Min cover = <b>2 sets</b> (A and C)`},
+e2:{q:`Triangle graph with edges ab, bc, ca, and LP solution xₑ = ½ on each edge. What does each rounding rule give?`,s:[`LP value = 1.5, but the best real matching has only 1 edge (any 2 edges of a triangle share a vertex).`,`Rule "xₑ > ½": nothing is kept, giving an empty matching (valid, but size 0).`,`Rule "probability xₑ/2 = ¼": ab and bc could both be picked, and they share b, so it is not a matching.`],a:`Threshold rounding gives a valid matching (here of size 0); random rounding may not give a matching`}},
+14:{d:[`<b>Supervised learning:</b> the training data comes <b>with answers</b> (labels or target values), and you learn a rule mapping input to answer. <b>Unsupervised:</b> no labels (e.g. clustering).`,
+`<b>Why regression can be an LP:</b> the model y ≈ a₀ + a₁x₁ + a₂x₂ + a₃x₁² + … is <b>linear in the unknowns a</b>. The data values x₁, x₁², x₁x₂ are just fixed numbers you plug in. So even "curvy" models with squared features are still LPs in a.`,
+`<b>L₁ error</b> = Σ |errorᵢ|. An absolute value is not linear, so add a helper variable tᵢ for each point with −tᵢ ≤ errorᵢ ≤ tᵢ, then minimise Σ tᵢ. That is an LP. <b>L∞ error</b> (worst single error) is also an LP: minimise t with −t ≤ errorᵢ ≤ t.`,
+`<b>L₂ error</b> = Σ errorᵢ² (least squares). Squaring makes it a <b>quadratic</b> program, so it is <b>not</b> an LP (it has a direct formula instead).`],
+e:{q:`Fit y = a₀ + a₁x to the points (1, 2), (2, 3), (3, 7) by minimising the L₁ error. Write the LP.`,
+s:[`Unknowns: a₀, a₁, plus one helper per point, t₁, t₂, t₃.`,
+`Error for each point: yᵢ − (a₀ + a₁xᵢ), so 2 − a₀ − a₁, then 3 − a₀ − 2a₁, then 7 − a₀ − 3a₁.`,
+`Constraints: −t₁ ≤ 2 − a₀ − a₁ ≤ t₁, −t₂ ≤ 3 − a₀ − 2a₁ ≤ t₂, −t₃ ≤ 7 − a₀ − 3a₁ ≤ t₃.`,
+`Objective: minimise t₁ + t₂ + t₃.`],
+a:`An LP with <b>5 variables</b> (a₀, a₁, t₁, t₂, t₃) and <b>6 inequality constraints</b>`}}
+};
+/* From-zero teaching blocks per lesson. Block: {h, p:[..], html, svg, cap, chk, a} */
+const SV={
+graph:`<svg viewBox="0 0 380 298" role="img" aria-label="Bakery feasible region with corners (0,0), (4,0), (3,1), (0,2)"><line x1="40" y1="250" x2="370" y2="250" stroke="#b9cde3" stroke-width="1.5"/><line x1="40" y1="250" x2="40" y2="18" stroke="#b9cde3" stroke-width="1.5"/><g fill="#b9cde3" font-size="12"><text x="87" y="267">1</text><text x="137" y="267">2</text><text x="187" y="267">3</text><text x="237" y="267">4</text><text x="287" y="267">5</text><text x="337" y="267">6</text><text x="26" y="204">1</text><text x="26" y="154">2</text><text x="26" y="104">3</text><text x="26" y="54">4</text><text x="362" y="242">x</text><text x="48" y="26">y</text></g><polygon points="40,250 240,250 190,200 40,150" fill="rgba(143,211,255,.25)" stroke="#8fd3ff" stroke-width="2"/><line x1="40" y1="50" x2="250" y2="260" stroke="#fff" stroke-width="1.5" stroke-dasharray="5 4"/><line x1="40" y1="150" x2="355" y2="255" stroke="#fff" stroke-width="1.5" stroke-dasharray="5 4"/><text x="122" y="100" fill="#fff" font-size="14">x + y = 4</text><text x="286" y="222" fill="#fff" font-size="14">x + 3y = 6</text><text x="62" y="222" fill="#fff" font-size="13">allowed choices</text><circle cx="40" cy="250" r="5" fill="#8fd3ff"/><circle cx="190" cy="200" r="5" fill="#8fd3ff"/><circle cx="40" cy="150" r="5" fill="#8fd3ff"/><circle cx="240" cy="250" r="7" fill="#ff5c8a"/><g font-size="13" font-weight="600"><text x="48" y="244" fill="#fff">(0,0) → 0</text><text x="198" y="190" fill="#fff">(3,1) → 11</text><text x="48" y="140" fill="#fff">(0,2) → 4</text><text x="252" y="290" fill="#ff5c8a">(4,0) → 12 best</text></g></svg>`,
+lines:`<svg viewBox="0 0 600 190" role="img" aria-label="Three cases: lines cross once, parallel lines, same line"><g fill="#0c2c4d" stroke="rgba(143,211,255,.22)"><rect x="5" y="5" width="180" height="150" rx="10"/><rect x="210" y="5" width="180" height="150" rx="10"/><rect x="415" y="5" width="180" height="150" rx="10"/></g><line x1="20" y1="130" x2="170" y2="30" stroke="#8fd3ff" stroke-width="3"/><line x1="20" y1="40" x2="170" y2="130" stroke="#fff" stroke-width="3" stroke-dasharray="7 5"/><circle cx="91" cy="83" r="7" fill="#ff5c8a"/><line x1="225" y1="110" x2="375" y2="40" stroke="#8fd3ff" stroke-width="3"/><line x1="225" y1="140" x2="375" y2="70" stroke="#fff" stroke-width="3" stroke-dasharray="7 5"/><line x1="430" y1="130" x2="580" y2="40" stroke="#8fd3ff" stroke-width="9" opacity=".55"/><line x1="430" y1="130" x2="580" y2="40" stroke="#fff" stroke-width="3" stroke-dasharray="7 5"/><g fill="#fff" font-size="15" text-anchor="middle"><text x="95" y="180">Cross once → 1</text><text x="300" y="180">Parallel → 0</text><text x="505" y="180">Same line → ∞</text></g></svg>`,
+sets:`<svg viewBox="0 0 650 160" role="img" aria-label="Subspace, affine, cone, convex and not convex shapes"><g fill="#0c2c4d" stroke="rgba(143,211,255,.22)"><rect x="0" y="0" width="122" height="122" rx="10"/><rect x="132" y="0" width="122" height="122" rx="10"/><rect x="264" y="0" width="122" height="122" rx="10"/><rect x="396" y="0" width="122" height="122" rx="10"/><rect x="528" y="0" width="122" height="122" rx="10"/></g><g stroke="#b9cde3" opacity=".45"><path d="M8 61H114M61 8V114"/><path d="M140 61H246M193 8V114"/><path d="M272 61H378M325 8V114"/><path d="M404 61H510M457 8V114"/><path d="M536 61H642M589 8V114"/></g><line x1="15" y1="107" x2="107" y2="15" stroke="#8fd3ff" stroke-width="3"/><circle cx="61" cy="61" r="4" fill="#ff5c8a"/><line x1="140" y1="85" x2="217" y2="8" stroke="#8fd3ff" stroke-width="3"/><circle cx="193" cy="61" r="4" fill="#ff5c8a"/><polygon points="325,61 378,8 272,8" fill="rgba(143,211,255,.35)" stroke="#8fd3ff" stroke-width="2"/><circle cx="457" cy="61" r="38" fill="rgba(143,211,255,.35)" stroke="#8fd3ff" stroke-width="2"/><line x1="436" y1="45" x2="476" y2="78" stroke="#ff5c8a" stroke-width="2.5"/><circle cx="436" cy="45" r="4" fill="#fff"/><circle cx="476" cy="78" r="4" fill="#fff"/><circle cx="589" cy="61" r="40" fill="none" stroke="#8fd3ff" stroke-width="10" opacity=".7"/><line x1="549" y1="61" x2="629" y2="61" stroke="#ff5c8a" stroke-width="2.5" stroke-dasharray="5 4"/><circle cx="549" cy="61" r="4" fill="#fff"/><circle cx="629" cy="61" r="4" fill="#fff"/><g fill="#fff" font-size="14" text-anchor="middle"><text x="61" y="145">Subspace</text><text x="193" y="145">Affine</text><text x="325" y="145">Cone</text><text x="457" y="145">Convex</text><text x="589" y="145">Not convex</text></g></svg>`,
+convex:`<svg viewBox="0 0 340 180" role="img" aria-label="x squared with chord above, x cubed with chord below on the left"><g fill="#0c2c4d" stroke="rgba(143,211,255,.22)"><rect x="8" y="8" width="144" height="146" rx="10"/><rect x="188" y="8" width="144" height="146" rx="10"/></g><g stroke="#b9cde3" opacity=".45"><path d="M14 140H146M80 14V150"/><path d="M194 90H326M260 14V150"/></g><path d="M24 28 Q80 252 136 28" fill="none" stroke="#8fd3ff" stroke-width="3"/><line x1="38" y1="77" x2="108" y2="112" stroke="#ff5c8a" stroke-width="2.5"/><circle cx="38" cy="77" r="4" fill="#fff"/><circle cx="108" cy="112" r="4" fill="#fff"/><path d="M204 146 C241.3 34 278.7 146 316 34" fill="none" stroke="#8fd3ff" stroke-width="3"/><line x1="204" y1="146" x2="260" y2="90" stroke="#ff5c8a" stroke-width="2.5"/><circle cx="204" cy="146" r="4" fill="#fff"/><circle cx="260" cy="90" r="4" fill="#fff"/><g fill="#fff" font-size="15" font-weight="600"><text x="112" y="58">x²</text><text x="300" y="70">x³</text></g><g fill="#fff" font-size="13" text-anchor="middle"><text x="80" y="173">convex</text><text x="260" y="173">not convex</text></g></svg>`,
+sep:`<svg viewBox="0 0 600 180" role="img" aria-label="Separating a disk from a point; ring around a point; open disk with a point on its edge"><g fill="#0c2c4d" stroke="rgba(143,211,255,.22)"><rect x="5" y="5" width="180" height="140" rx="10"/><rect x="210" y="5" width="180" height="140" rx="10"/><rect x="415" y="5" width="180" height="140" rx="10"/></g><circle cx="70" cy="75" r="40" fill="rgba(143,211,255,.35)" stroke="#8fd3ff" stroke-width="2"/><line x1="132" y1="15" x2="132" y2="135" stroke="#fff" stroke-width="2" stroke-dasharray="6 4"/><circle cx="160" cy="75" r="6" fill="#ff5c8a"/><circle cx="300" cy="75" r="48" fill="none" stroke="#8fd3ff" stroke-width="10" opacity=".7"/><circle cx="300" cy="75" r="6" fill="#ff5c8a"/><circle cx="490" cy="75" r="45" fill="rgba(143,211,255,.25)" stroke="#8fd3ff" stroke-width="2" stroke-dasharray="4 4"/><circle cx="535" cy="75" r="6" fill="#ff5c8a"/><g fill="#fff" font-size="14" text-anchor="middle"><text x="95" y="168">Closed + convex: wall fits</text><text x="300" y="168">Ring: point trapped inside</text><text x="505" y="168">Open: point on the edge</text></g></svg>`,
+flow:`<svg viewBox="0 0 400 235" role="img" aria-label="Network s to t with capacities and the cut around s"><defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#b9cde3"/></marker></defs><g stroke="#b9cde3" stroke-width="2.5" marker-end="url(#ah)"><line x1="68" y1="107" x2="180" y2="55"/><line x1="68" y1="124" x2="180" y2="176"/><line x1="200" y1="66" x2="200" y2="162"/><line x1="218" y1="54" x2="330" y2="106"/><line x1="218" y1="177" x2="330" y2="125"/></g><g fill="#fff" font-size="17" font-weight="700"><text x="140" y="66">4</text><text x="140" y="180">3</text><text x="210" y="120">2</text><text x="282" y="70">3</text><text x="282" y="175">5</text></g><path d="M100 30 Q125 115 100 205" fill="none" stroke="#ff5c8a" stroke-width="2.5" stroke-dasharray="6 5"/><text x="10" y="226" fill="#ff5c8a" font-size="14" font-weight="600">cut around s: 4 + 3 = 7</text><g fill="#0f3054" stroke="#8fd3ff" stroke-width="2"><circle cx="50" cy="115" r="20"/><circle cx="200" cy="45" r="20"/><circle cx="200" cy="185" r="20"/><circle cx="350" cy="115" r="20"/></g><g fill="#fff" font-size="17" font-weight="700" text-anchor="middle"><text x="50" y="121">s</text><text x="200" y="51">a</text><text x="200" y="191">b</text><text x="350" y="121">t</text></g></svg>`,
+tri:`<svg viewBox="0 0 220 165" role="img" aria-label="Triangle with one half on each edge"><g stroke="#8fd3ff" stroke-width="3"><line x1="110" y1="22" x2="30" y2="138"/><line x1="110" y1="22" x2="190" y2="138"/><line x1="30" y1="138" x2="190" y2="138"/></g><g fill="#fff"><circle cx="110" cy="22" r="7"/><circle cx="30" cy="138" r="7"/><circle cx="190" cy="138" r="7"/></g><g fill="#ff5c8a" font-size="17" font-weight="700"><text x="46" y="80">½</text><text x="160" y="80">½</text><text x="104" y="160">½</text></g><g fill="#b9cde3" font-size="14"><text x="122" y="20">a</text><text x="10" y="143">b</text><text x="202" y="143">c</text></g></svg>`,
+fit:`<svg viewBox="0 0 320 190" role="img" aria-label="Data points, a fitted line and vertical error gaps"><path d="M20 175H310M20 175V10" stroke="#b9cde3" stroke-width="1.5"/><line x1="20" y1="160" x2="300" y2="50" stroke="#8fd3ff" stroke-width="2.5"/><g stroke="#ff5c8a" stroke-width="2.5"><line x1="50" y1="132" x2="50" y2="148"/><line x1="100" y1="145" x2="100" y2="129"/><line x1="160" y1="85" x2="160" y2="105"/><line x1="220" y1="100" x2="220" y2="81"/><line x1="275" y1="40" x2="275" y2="60"/></g><g fill="#fff"><circle cx="50" cy="132" r="5"/><circle cx="100" cy="145" r="5"/><circle cx="160" cy="85" r="5"/><circle cx="220" cy="100" r="5"/><circle cx="275" cy="40" r="5"/></g><text x="300" y="44" fill="#8fd3ff" font-size="13" text-anchor="end">y = a₀ + a₁x</text></svg>`
+};
+const lp=s=>`<div class="lpbox">${s}</div>`;
+const L0={t:'What is a linear program?',z:[
+{p:[`Linear programming (LP) is a way of making the <b>best decision when you have limits</b>. Almost every exam question is built on the same small picture, so let's build it with a story. No maths needed yet.`]},
+{h:'A story: the bakery',p:[`You bake two things: <b>cookies</b> and <b>cakes</b>. Call the number of cookie batches <b>x</b> and the number of cake batches <b>y</b>. You get to choose these numbers, so they are called the <b>decision variables</b>.`,
+`Each cookie batch earns ₹3 profit and each cake batch earns ₹2. So your total profit is <b>3x + 2y</b>. That is what you want to make as big as possible, so it is called the <b>objective function</b>. "Maximise 3x + 2y" (written <b>max 3x + 2y</b>) means: make this as large as you can.`,
+`But you have limits. The oven is free for <b>4 hours</b> and every batch takes 1 hour, so <b>x + y ≤ 4</b>. You have <b>6 kg of flour</b>; cookies need 1 kg a batch and cakes need 3 kg, so <b>x + 3y ≤ 6</b>. And you can't bake a negative number of batches: <b>x ≥ 0, y ≥ 0</b>. These rules are the <b>constraints</b>.`,
+`Written the way the exam writes it ("s.t." means "subject to", i.e. "following these rules"):`]},
+{html:lp(`max 3x + 2y<br>s.t.&nbsp; x + y ≤ 4<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;x + 3y ≤ 6<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;x, y ≥ 0`)},
+{p:[`That whole thing is a <b>linear program</b> (LPP = linear programming problem).`]},
+{h:'The words every question uses',html:`<table class="voc"><tr><td>Decision variables</td><td>x, y: the numbers you choose</td></tr><tr><td>Objective function</td><td>3x + 2y: what you maximise or minimise</td></tr><tr><td>Constraints</td><td>the rules (≤, ≥ or =)</td></tr><tr><td>Non-negativity</td><td>x, y ≥ 0</td></tr><tr><td>Feasible solution</td><td>any choice that obeys every rule, e.g. (2, 1)</td></tr><tr><td>Feasible region</td><td>all the feasible choices together (a shape on a graph)</td></tr><tr><td>Optimal solution</td><td>the feasible choice with the best objective value</td></tr><tr><td>Optimal value</td><td>that best value itself</td></tr><tr><td>Infeasible</td><td>no choice obeys all the rules</td></tr><tr><td>Unbounded</td><td>the objective can grow forever</td></tr></table>`},
+{h:'What "linear" means',p:[`Every variable is only <b>multiplied by a number</b> and then <b>added</b>. 3x + 2y ≤ 7 is linear. x·y ≤ 4, x² + y, √x and 1/x are <b>not</b> linear. Because everything is linear, every rule becomes a straight line on a graph, and that is what makes LPs easy to solve.`]},
+{chk:`Is baking 2 cookie batches and 1 cake batch, (x, y) = (2, 1), allowed? What profit does it make?`,a:`Oven: 2 + 1 = 3 ≤ 4 ✓. Flour: 2 + 3·1 = 5 ≤ 6 ✓. So it is <b>feasible</b>, with profit 3·2 + 2·1 = <b>₹8</b>.`},
+{chk:`Is (1, 2) allowed?`,a:`Oven: 1 + 2 = 3 ✓. Flour: 1 + 3·2 = 7, which is more than 6 ✗. <b>Not feasible</b>: you run out of flour.`},
+{chk:`Is x² + 3y ≤ 5 a linear constraint?`,a:`<b>No</b>: x is squared.`},
+{p:[`Next lesson: how to find the <b>best</b> choice. (Spoiler: 4 cookie batches and no cakes, earning ₹12.)`]}]};
+const TZ={
+1:[{h:'Each choice is a point on a graph',p:[`Draw two axes: x across and y up. Any choice (x, y) is a dot. (2, 1) means 2 steps right and 1 step up.`]},
+{h:'Each rule cuts the graph in half',p:[`Change "≤" to "=" for a moment: x + y = 4 is a <b>straight line</b>. To draw it, find where it meets each axis. Put x = 0 to get y = 4, the point (0, 4). Put y = 0 to get x = 4, the point (4, 0). Join them.`,
+`The "≤" then picks one side of that line. Test the origin (0, 0): 0 + 0 ≤ 4 is true, so the allowed side is the one containing the origin.`,
+`Do this for every rule. The area on the allowed side of <b>all</b> the lines is the <b>feasible region</b>. For the bakery it looks like this:`]},
+{svg:SV.graph,cap:`The bakery LP. The shaded area is every allowed choice. Its 4 corners are marked with their profit 3x + 2y; the best is 12 at (4, 0).`},
+{h:'Why the answer is always at a corner',p:[`Think of "profit = P" as a ruler laid across the graph. As P grows, the ruler slides outward, staying parallel. The best P is the last moment the ruler still touches the shaded area, and the last point it touches is always a <b>corner</b> (also called a <b>vertex</b>). So you only ever need to check the corners. The number of corners is the "number of vertices" the exam asks about.`]},
+{chk:`The region x + y ≤ 3, x ≥ 0, y ≥ 0 is a triangle. What are its corners? How many vertices?`,a:`(0, 0), (3, 0), (0, 3): <b>3 vertices</b>.`},
+{chk:`On that triangle, what is the max of 2x + 5y?`,a:`Corners give 0, 6 and 15. Max = <b>15</b> at (0, 3).`}],
+2:[{h:'One equation = one line',p:[`An equation like x + y = 4 has <b>lots</b> of solutions: (4, 0), (1, 3), (2.5, 1.5)… every point on its straight line works.`,`Two equations together ask for a point on <b>both</b> lines at once, i.e. where the lines meet.`]},
+{svg:SV.lines,cap:`Two straight lines can only do three things. That is why the answer is always 0, 1 or infinitely many, never 2.`},
+{h:'Telling which case without drawing',p:[`Put the equations side by side. If the second one's <b>left side</b> is just the first one's left side multiplied by some number (like ×2), the lines point the same way (same slope). Then:`,
+`• if the right side is multiplied by the same number too, it is the <b>same line</b> written twice: <b>infinitely many</b> solutions.<br>• if the right side is not, the lines are <b>parallel</b> and never meet: <b>0</b> solutions.`,
+`If the left sides are <b>not</b> multiples of each other, the slopes differ, so the lines cross exactly once: <b>1</b> solution.`,
+`Comparing the ratios a₁/a₂, b₁/b₂ and c₁/c₂ (in the method below) is just a fast way to check "is it a multiple?".`]},
+{chk:`x + y = 2 and x + y = 5. How many solutions?`,a:`Same left side, different right side. x + y can't be 2 and 5 at once: <b>0 solutions</b> (parallel lines).`},
+{chk:`x + y = 2 and 3x + 3y = 6?`,a:`The second is the first ×3 (both sides). Same line: <b>infinitely many</b>.`}],
+3:[{h:'A school rule you already know',p:[`If A = B and C = D, then A + C = B + D. So you can add two equations, left side to left side and right side to right side. You can also multiply an equation by a number first: if x + y = 3, then 2x + 2y = 6.`]},
+{h:'Why this solves some LPs instantly',p:[`Suppose the rules are x + y = 3 and y + z = 4. Add them: x + 2y + z = 7. That is true for <b>every</b> allowed choice of x, y and z.`,
+`So if the question says "maximise x + 2y + z", there is nothing to maximise. Whatever allowed choice you make, the objective is exactly 7. The answer is 7, and the max and the min are both 7.`,
+`So when all the rules are "=", try this first: <b>build the objective</b> by adding, subtracting or multiplying the equations.`]},
+{chk:`Rules: x + y = 5 and x − y = 1. What is the value of 2x?`,a:`Add them: 2x = <b>6</b>.`},
+{chk:`Rules: a + b = 4 and b + c = 9 (all ≥ 0). Maximise a + 2b + c.`,a:`Add the rules: a + 2b + c = 13. So the max is <b>13</b>.`}],
+4:[{h:'What a vector is',p:[`A vector is just a <b>list of numbers</b> in brackets, like (2, 1, 3). Think of it as directions: 2 steps east, 1 step north, 3 steps up. A vector with 3 numbers lives in 3D space, written ℝ³.`]},
+{h:'Two things you can do with vectors',p:[`<b>Scale</b> it: multiply every number by the same amount. 2·(2, 1, 3) = (4, 2, 6).`,`<b>Add</b> two of them: add the numbers in matching positions. (2, 1, 3) + (−1, 2, −2) = (1, 3, 1).`]},
+{h:'Linear combination = scale, then add',p:[`A <b>linear combination</b> of u and v is anything you can make as c·u + d·v for some numbers c and d. Think of a recipe: c scoops of u plus d scoops of v.`,
+`"Is w a linear combination of u and v?" means: can you find c and d that make w <b>exactly</b>? Every position must match, so each position gives you one equation. With 3 positions you get 3 equations but only 2 unknowns (c, d), so usually just one value of m makes it work.`]},
+{chk:`Write (3, 5) as a combination of (1, 0) and (0, 1).`,a:`3·(1, 0) + 5·(0, 1) = (3, 5). So c = 3, d = 5.`},
+{chk:`Compute 2·(1, 2, 0) + 3·(0, 1, 1).`,a:`(2, 4, 0) + (0, 3, 3) = <b>(2, 7, 3)</b>.`}],
+5:[{h:'What a matrix is',p:[`A matrix is a <b>grid of numbers</b>. An "n×n" matrix has n rows and n columns, so it is a square. The <b>diagonal</b> runs from the top-left corner to the bottom-right. "Below the diagonal" is the bottom-left triangle; "above" is the top-right triangle.`]},
+{html:`<table class="mx mxd" aria-label="4 by 4 matrix with ones strictly below the diagonal"><tr><td class="dg">0</td><td>0</td><td>0</td><td>0</td></tr><tr><td class="one">1</td><td class="dg">0</td><td>0</td><td>0</td></tr><tr><td class="one">1</td><td class="one">1</td><td class="dg">0</td><td>0</td></tr><tr><td class="one">1</td><td class="one">1</td><td class="one">1</td><td class="dg">0</td></tr></table><p class="soft" style="font-size:15px">A 4×4 matrix with 1s strictly below the diagonal (the diagonal is outlined).</p>`},
+{h:'Rank: how many rows bring something new',p:[`The <b>rank</b> counts the rows that are genuinely new, i.e. rows you <b>cannot</b> build from the other rows by scaling and adding. A row of all zeros never counts. A row that is a copy, a multiple or a sum of other rows doesn't count either.`,
+`Rows (1, 2) and (2, 4): the second is just 2 × the first, so only one row is new: <b>rank 1</b>. Rows (1, 0) and (0, 1): neither can be built from the other: <b>rank 2</b>.`,
+`In the 4×4 matrix above, the top row is all zeros, and each of the other 3 rows adds a new 1 further along, so the rank is <b>3</b>. For an n×n matrix the same pattern gives n − 1.`]},
+{h:'Words about matrices',p:[`<b>Lower triangular</b>: all zeros above the diagonal. <b>Upper triangular</b>: all zeros below it. <b>Symmetric</b>: a mirror image across the diagonal (the entry in row 2, column 3 equals the entry in row 3, column 2). <b>Diagonal</b>: zeros everywhere except on the diagonal.`,
+`<b>Invertible</b>: there is a matrix A⁻¹ that undoes A, the way dividing undoes multiplying. This works exactly when no row is wasted (rank = n). For a 2×2 matrix [[a, b], [c, d]] the quick test is the <b>determinant</b> ad − bc: invertible if it is not 0.`]},
+{chk:`Rank of [[1, 1], [1, 1]]?`,a:`Both rows are the same, so only one is new: <b>rank 1</b>. (det = 1 − 1 = 0, so it is not invertible.)`},
+{chk:`Rank of a 6×6 matrix with 1s strictly below the diagonal?`,a:`n − 1 = <b>5</b>.`}],
+6:[{h:'"Set" here just means a shape',p:[`ℝ² is the flat plane of all points (x, y); ℝ³ is 3D space. A <b>set</b> is a collection of points described by a rule, like "all (x, y) with x + y = 5" (a line) or "all points with x ≥ 0 and y ≥ 0" (a quarter of the plane). The exam asks which kind of shape a rule describes. There are four kinds to know.`]},
+{svg:SV.sets,cap:`Left to right: a line through the origin (subspace), a line that misses the origin (affine), a wedge starting at the origin (cone), a filled disk (convex), and a ring (not convex: the straight path between two of its points leaves the shape).`},
+{h:'The four kinds, in plain words',p:[`<b>Subspace</b>: a flat shape (point, line or plane) that <b>passes through the origin</b>. Its rules look like "something = 0". Whatever move keeps you inside, you can also do twice as far, backwards, or combined with another such move, and still be inside.`,
+`<b>Affine set</b>: a flat shape (line or plane) that may be <b>shifted away</b> from the origin. Its rules look like "something = 5". Every subspace is also affine.`,
+`<b>Cone</b>: a shape that starts at the origin and spreads outward like a beam of light. If a point is in it, so is 2× it, 10× it or ½× it (any non-negative multiple). Rules look like "x ≥ 0" or "y ≥ |x|", with <b>no number on the right side</b>.`,
+`<b>Convex set</b>: a shape with no dents or holes. Pick any two points in it, and the straight segment between them stays inside. Filled disks, triangles, half-planes, and all the shapes above are convex. A ring or a crescent is not.`]},
+{chk:`Is the line y = 2x a subspace? What about y = 2x + 1?`,a:`y = 2x goes through (0, 0): <b>subspace</b>. y = 2x + 1 misses the origin (0 ≠ 1): <b>affine, but not a subspace</b>.`},
+{chk:`Is the strip 1 ≤ x ≤ 3 a cone?`,a:`<b>No</b>. (2, 0) is in it, but 10 × (2, 0) = (20, 0) is not. It is convex, though.`}],
+7:[{h:'Functions and their graphs',p:[`A function f(x) takes a number and gives back a number; for example, f(x) = x² turns 3 into 9. Plot all the pairs (x, f(x)) and you get its graph, a curve.`]},
+{h:'Convex = the curve bends upward, like a bowl',p:[`Pick any two points on the curve and join them with a straight line (a <b>chord</b>). If the chord always sits <b>on or above</b> the curve, whichever two points you pick, the function is <b>convex</b>. x² is the classic example. x³ is not: on its left side it bends downward, and a chord there falls below the curve.`]},
+{svg:SV.convex,cap:`Left: x², a bowl. The chord (pink) stays above the curve: convex. Right: x³. On the left half the chord falls below the curve: not convex.`},
+{h:'The quick test: the second derivative',p:[`The <b>derivative</b> f′(x) is the slope of the curve. The <b>second derivative</b> f″(x) is the derivative taken again; it tells you whether the slope is increasing. If f″ ≥ 0 everywhere, the slope never decreases, so the curve keeps bending up: <b>convex</b>.`,
+`You only need one rule: <b>xⁿ becomes n·xⁿ⁻¹</b>. Apply it twice. x² → 2x → <b>2</b> (always ≥ 0, so convex). x³ → 3x² → <b>6x</b> (negative when x < 0, so not convex). Also, eˣ stays eˣ (always positive, convex), and a plain number becomes 0.`]},
+{h:'Why the exam cares',p:[`For a convex function, any "valley bottom" you find is automatically the <b>lowest point overall</b>: every local minimum is a global minimum, so there are no fake valleys. That is exactly A3 Q4.`]},
+{chk:`Is f(x) = x⁴ convex?`,a:`f′ = 4x³, f″ = 12x², which is ≥ 0 for every x. <b>Convex</b>.`},
+{chk:`Is f(x) = 5x + 2 convex?`,a:`f″ = 0, which is ≥ 0. A straight line counts as <b>convex</b> (and as concave too).`}],
+8:[{h:'Why we need it',p:[`Drawing only works with 2 variables. Real problems have 5, 50 or 5000, which you can't draw. The <b>simplex method</b> does the same "check the corners" idea with algebra: start at one corner, move to a neighbouring corner that is better, and stop when no neighbour is better.`]},
+{h:'Step 1: slack variables turn ≤ into =',p:[`Take the bakery rule x + y ≤ 4. Add a new variable s₁ for the <b>unused</b> oven hours: x + y + s₁ = 4, with s₁ ≥ 0. Same for flour: x + 3y + s₂ = 6. These extra variables are called <b>slack variables</b>.`]},
+{h:'Step 2: the dictionary',p:[`Rewrite so that some variables sit alone on the left:`]},
+{html:lp(`s₁ = 4 − x − y<br>s₂ = 6 − x − 3y<br>Z&nbsp; = 0 + 3x + 2y`)},
+{p:[`The variables on the left (s₁, s₂) are <b>basic</b>. The ones on the right (x, y) are <b>non-basic</b>. To read off the current corner, set every non-basic variable to 0: x = y = 0, so s₁ = 4, s₂ = 6, and the profit Z = 0. That is the corner (0, 0).`]},
+{h:'Step 3: is there a better neighbour?',p:[`Look at the Z row: Z = 0 + <b>3</b>x + <b>2</b>y. A <b>positive</b> number means increasing that variable increases profit, so we are not done. Pick one to increase, say x. It <b>enters</b>.`,
+`How far can x go? s₁ = 4 − x must stay ≥ 0, so x ≤ 4. s₂ = 6 − x needs x ≤ 6. The tighter limit is 4, from s₁, so s₁ drops to 0 and <b>leaves</b>. (Dividing each constant by the coefficient and taking the smallest is called the <b>ratio test</b>.)`]},
+{h:'Step 4: rewrite and repeat',p:[`From the s₁ row: x = 4 − y − s₁. Substitute this everywhere: s₂ = 2 − 2y + s₁ and Z = 12 − y − 3s₁.`,
+`Now every number in the Z row is <b>negative</b>. Increasing y or s₁ would only lower the profit, so this corner is <b>optimal</b>: y = s₁ = 0, x = 4, Z = <b>12</b>. That is the same answer the graph gave in lesson 1.`]},
+{chk:`Z = 7 + 2x₂ − x₃. Is this optimal (max problem)?`,a:`<b>No</b>. x₂ has a positive coefficient (+2), so increasing x₂ raises Z. x₂ enters.`},
+{chk:`Z = 15 − x₁ − 4x₄, with x₂ = 3 − x₁ + x₄. What is the optimal value? And x₂?`,a:`All the coefficients are negative, so it is optimal. Set x₁ = x₄ = 0: Z = <b>15</b> and x₂ = <b>3</b>.`}],
+9:[{h:'The idea: every max problem has a "price" twin',p:[`Back to the bakery: max 3x + 2y with oven x + y ≤ 4 and flour x + 3y ≤ 6.`,
+`Imagine a buyer wants to buy all your oven time and flour instead. They offer a price y₁ per oven hour and y₂ per kg of flour. You will only sell if that is at least as good as baking:`,
+`• A cookie batch uses 1 hour + 1 kg and earns ₹3, so you need y₁ + y₂ ≥ 3.<br>• A cake batch uses 1 hour + 3 kg and earns ₹2, so you need y₁ + 3y₂ ≥ 2.`,
+`The buyer pays 4y₁ + 6y₂ in total (4 hours and 6 kg) and wants that to be as <b>small</b> as possible. So the buyer's problem is:`]},
+{html:lp(`min 4y₁ + 6y₂<br>s.t.&nbsp; y₁ + y₂ ≥ 3<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;y₁ + 3y₂ ≥ 2<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;y₁, y₂ ≥ 0`)},
+{p:[`That is the <b>dual</b> of the bakery LP. Its best value is also 12 (y₁ = 3, y₂ = 0 gives 4·3 = 12). That is no accident: the max of the original problem (the <b>primal</b>) equals the min of its dual. This is called <b>strong duality</b>.`]},
+{h:'Spot the pattern',p:[`Put the two side by side. The primal's right-hand numbers (4, 6) became the dual's objective. The primal's objective numbers (3, 2) became the dual's right-hand sides. The primal's <b>rows</b> became the dual's <b>columns</b>, and max became min. That is the whole recipe; the method below just adds the sign rules.`]},
+{chk:`Write the dual of: max 5x s.t. 2x ≤ 8, x ≥ 0.`,a:`<b>min 8y s.t. 2y ≥ 5, y ≥ 0.</b> Both have best value 20 (x = 4 and y = 2.5).`}],
+10:[{h:'Proving something is impossible',p:[`To prove a system <b>has</b> a solution, you just show one. To prove it has <b>none</b>, you need an argument. Example: x + y = −2 with x, y ≥ 0 is impossible, because adding two non-negative numbers can never give a negative one.`,
+`<b>Farkas' lemma</b> says a simple argument like that <b>always</b> exists when Ax = b, x ≥ 0 has no solution. Multiply each equation by a number (these numbers form y), then add. You get exactly that kind of contradiction: every coefficient on the left is ≥ 0, but the right side is negative. That y is called a <b>certificate</b> (a proof) of infeasibility.`]},
+{chk:`Equations x₁ + 2x₂ = 3 and x₁ + x₂ = 5, with x ≥ 0. Use y = (1, −1): take the first minus the second. What do you get?`,a:`(x₁ + 2x₂) − (x₁ + x₂) = 3 − 5, so <b>x₂ = −2</b>. That's impossible, since x₂ ≥ 0. So y = (1, −1) is a certificate: yᵀA = (0, 1) ≥ 0 and yᵀb = −2 < 0.`},
+{h:'Hyperplanes: flat walls',p:[`A <b>hyperplane</b> is a flat wall: a line in 2D or a plane in 3D, written a·x = d (for example x + y = 3). It splits space into two sides.`,
+`<b>Separating</b> a set from a point means placing a wall with the set on one side and the point on the other. <b>Strictly</b> means with a gap: neither of them touches the wall.`]},
+{svg:SV.sep,cap:`Left: a closed, convex set and a point outside it can always be split by a wall. Middle: a ring is not convex, and the point in its middle is surrounded. Right: an open disk (its edge is not included) with the point sitting exactly on that edge leaves no room for a gap.`},
+{h:'When does a strict wall always exist?',p:[`When the set is <b>convex</b> (no dents or holes) <b>and closed</b> (it includes its edge, i.e. its rules use ≤, ≥ or =, not < or >). Then any point outside it can be strictly separated. If either property fails, it can go wrong, as in the middle and right pictures.`]},
+{chk:`Disk x² + y² ≤ 1 and the point (3, 0). Can they be strictly separated? Give a wall.`,a:`Yes, because the disk is closed and convex. The line <b>x = 2</b> works (the disk has x ≤ 1, and the point has x = 3).`}],
+11:[{h:'The game',p:[`Two players choose <b>at the same time</b> without seeing each other. The <b>row player</b> picks a row, the <b>column player</b> picks a column, and the number where they meet is what the row player <b>wins</b>. The column player <b>loses</b> exactly that much. One player's gain is the other's loss, so the total is zero: a <b>zero-sum game</b>. If the row player gets 7, the column player gets −7.`]},
+{html:`<table class="mx" aria-label="Matching pennies payoff matrix"><tr><th></th><th>Heads</th><th>Tails</th></tr><tr><th>Heads</th><td>1</td><td>−1</td></tr><tr><th>Tails</th><td>−1</td><td>1</td></tr></table><p class="soft" style="font-size:15px">Matching pennies: both players show a coin. If the coins match, Row wins 1; if not, Row loses 1.</p>`},
+{h:'Pure and mixed strategies',p:[`A <b>pure strategy</b> means always playing the same row (or column). A <b>mixed strategy</b> means choosing randomly with fixed probabilities, written like x = (½, ½): play row 1 half the time and row 2 half the time. In matching pennies, any pure strategy is easy to beat, so both players should mix (½, ½).`]},
+{h:'Expected payoff = a weighted average',p:[`If the column player mixes y = (½, ½), the row player's average win from row 1 is ½·1 + ½·(−1) = 0. Multiply each payoff by its probability and add them. That is all the arithmetic you need.`]},
+{h:'Best response and equilibrium',p:[`A <b>best response</b> is the best move against what the opponent is doing: the row player picks the row with the <b>largest</b> average, and the column player picks the column with the <b>smallest</b>. A <b>Nash equilibrium</b> is a pair of strategies where each one is already a best response to the other, so nobody wants to switch.`,
+`Von Neumann's <b>minimax theorem</b> says every zero-sum game has such a pair (if mixing is allowed). At that point, what the row player can guarantee to win equals what the column player can guarantee to lose. That number is the <b>value</b> of the game.`]},
+{chk:`Matrix [[8, 3, 7], [5, 9, 1], [6, 4, 10]]. The row player always plays row 1. What should the column player do?`,a:`Row 1 is (8, 3, 7). The column player wants the smallest number: <b>column 2</b> (payoff 3), i.e. y = (0, 1, 0).`},
+{chk:`The column player mixes y = (½, ½) in [[4, 0], [1, 3]]. Which row should the row player play?`,a:`Row 1: ½·4 + ½·0 = 2. Row 2: ½·1 + ½·3 = 2. Both give <b>2</b>, so it makes no difference.`}],
+12:[{h:'Picture water pipes',p:[`A <b>network</b> is a set of junctions (<b>nodes</b>) joined by one-way pipes (<b>edges</b>). Water starts at the <b>source s</b> and has to reach the <b>sink t</b>. Each pipe has a <b>capacity</b>: the most water it can carry per second.`,
+`A <b>flow</b> is a plan for how much goes through each pipe. It must follow two rules: no pipe carries more than its capacity, and at every middle junction, water in = water out (nothing leaks or piles up). The <b>max flow</b> is the most water per second you can get from s to t.`]},
+{svg:SV.flow,cap:`A small network. The numbers are capacities. The pink dashed line is a cut: it separates s from everything else.`},
+{h:'The bottleneck',p:[`If water goes along one path, it is limited by the <b>narrowest pipe</b> on that path. The path s → a → t has pipes of 4 and 3, so it can carry at most 3.`]},
+{h:'Cuts: why the flow has a ceiling',p:[`Draw a line that splits the nodes into two groups: S (which contains s) and the rest (which contains t). All the water has to cross from the s side to the t side somewhere, so the flow is at most the total capacity of the pipes going <b>from S to the other side</b>. That total is the <b>capacity of the cut</b>. Pipes pointing back into S don't help, so they don't count.`,
+`<b>Max-flow min-cut theorem</b>: the largest possible flow equals the smallest cut. In the picture, the cut around s alone has capacity 4 + 3 = 7, and 7 can actually be sent, so the max flow is 7.`]},
+{chk:`A path has pipes of capacity 5, 2 and 9. How much can it carry?`,a:`The narrowest pipe: <b>2</b>.`}],
+13:[{h:'Graphs and matchings',p:[`Here a <b>graph</b> means dots (<b>vertices</b>) joined by lines (<b>edges</b>), not a chart. A <b>matching</b> is a set of edges where <b>no two share a dot</b>. Think of pairing people up as dance partners: each person can be in at most one pair. A maximum matching has as many pairs as possible.`]},
+{h:'Set cover',p:[`You have a list of things to cover, say jobs {1, 2, …, 7}, and some people who can each do certain jobs (each person is a <b>set</b> of jobs). <b>Set cover</b> asks for the <b>fewest people</b> who can do every job between them.`]},
+{h:'Yes/no decisions as an LP',p:[`Give each edge (or set) a variable: 1 = pick it, 0 = don't. Requiring x ∈ {0, 1} gives an <b>integer program</b>. It is exact, but hard for computers to solve.`,
+`The trick: allow anything <b>between</b> 0 and 1 (0 ≤ x ≤ 1). Now it is an ordinary LP, called the <b>LP relaxation</b> ("relaxed" because the rule got looser). It is easy to solve, but the answer can be fractional, like "pick half of this edge". To get a real yes/no answer back, you <b>round</b> the fractions to 0 or 1.`]},
+{svg:SV.tri,cap:`A triangle where the LP puts ½ on every edge. Each dot touches two edges, so ½ + ½ = 1 and the LP's rules are met. The LP total is 1.5, but a real matching here can only have 1 edge, because any two edges of a triangle share a dot.`},
+{chk:`In the path a – b – c, can you pick both edges ab and bc as a matching?`,a:`<b>No</b>: they share the dot b.`}],
+14:[{h:'Learning from examples',p:[`<b>Machine learning</b> means getting a computer to learn a rule from examples. In <b>supervised</b> learning, each example comes <b>with the right answer</b> (a house's size and its price), and the computer learns to predict the answer. In <b>unsupervised</b> learning there are no answers; it just looks for patterns or groups.`]},
+{h:'Fitting a line',p:[`<b>Linear regression</b>: given some data points, find the straight line y = a₀ + a₁x that fits them best. For each point, the <b>error</b> is the vertical gap between the real y and the line's prediction.`]},
+{svg:SV.fit,cap:`Each pink segment is one point's error. The "best" line makes the total error smallest, but there is more than one way to measure "total".`},
+{h:'Three ways to total the errors',p:[`<b>L₁</b>: add up the sizes of the errors (ignore the signs). <b>L₂</b>: square each error and add (this is "least squares"). <b>L∞</b>: just take the biggest single error.`,
+`L₁ and L∞ can be turned into an LP. The size |e| isn't linear, but the two rules "t ≥ e and t ≥ −e", while minimising t, do the same job using only linear rules. L₂ involves squares, which are never linear, so it is <b>not</b> an LP.`]},
+{chk:`The errors are 2, −3 and 1. Find L₁, L₂ and L∞.`,a:`L₁ = 2 + 3 + 1 = <b>6</b>. L₂ = 4 + 9 + 1 = <b>14</b>. L∞ = <b>3</b>.`}]
+};
+/* goal question per lesson, and which "detail" paragraphs the from-zero part already covers */
+const GOAL={1:'a1q7',2:'a1q9',3:'a2q8',4:'a2q9',5:'a2q3',6:'a2q2',7:'a3q9',8:'a4q6',9:'a5q6',10:'a5q10',11:'a6q5',12:'a7q7',13:'a8q1',14:'a8q9'};
+const DSKIP={1:[0],2:[0],3:[0],4:[0],5:[0],6:[0,1,2,3],7:[0],8:[0,1],9:[0],10:[1,3],11:[0],12:[0,1,2],13:[0],14:[0]};
+const Q=[
+{a:1,n:1,t:'mcq',q:'Why is linear programming useful?',o:['It is a mathematical model.','It is used to find the optimal solution to complex real-world problems with multiple constraints.','Widely applicable.','Linear program solvers are efficient.','All of the above'],c:[4],w:'All four are true, so pick "All of the above".',k:0},
+{a:1,n:2,t:'mcq',q:'Why is solving by graphing not always the most effective method?',o:['This method is not mathematical.','It cannot be used to solve problems with three or more variables.','It can give multiple solutions.','This process fails sometimes.'],c:[1],w:'You can\'t draw a graph in 3 or more dimensions.',k:0},
+{a:1,n:3,t:'msq',q:'Which of the following is "linear" in linear programming?',o:['Constraints have to be linear.','Objective function has to be linear.','Constraints have to be linear, but the objective can be quadratic.','None of them'],c:[0,1],w:'Both the constraints and the objective must be linear.',k:0},
+{a:1,n:4,t:'mcq',q:'Feasible region formed by x + y ≤ 4, 5x + 5y ≥ 25, x, y ≥ 0 is',o:['Bounded','Unbounded','Lies in first and second quadrant','Does not exist'],c:[3],w:'5x + 5y ≥ 25 means x + y ≥ 5, but x + y ≤ 4. Both can\'t hold, so the region is empty.',k:1},
+{a:1,n:5,t:'mcq',q:'A feasible solution to a linear programming problem',o:['must satisfy all of the problem\'s constraints simultaneously.','need not satisfy all of the constraints, only some of them.','must be a corner point of the feasible region.','must optimize the value of the objective function.'],c:[0],w:'Feasible means it obeys ALL constraints. (Optimal means it also gives the best value.)',k:0},
+{a:1,n:6,t:'mcq',q:'Gaussian elimination is a technique to (pick the best possible option)',o:['Find solutions for a non-homogeneous system.','Find solutions for a homogeneous system.','Convert a matrix into row echelon form.','All of the above'],c:[3],w:'It does all three.',k:0},
+{a:1,n:7,t:'fb',q:'LP: max 2x + 4y\ns.t. y − x ≤ 2, x + y ≤ 3, x, y ≥ 0.\nThe number of vertices of the feasible region is ___',c:['4'],w:'Corners: (0,0), (0,2), (3,0), and where y − x = 2 meets x + y = 3, which is (0.5, 2.5). That makes 4.',k:1},
+{a:1,n:8,t:'fb',q:'LP: max 2x + 4y\ns.t. y − x ≤ 2, x + y ≤ 3, x, y ≥ 0.\nThe optimal value is ___',c:['11'],w:'Plug each corner into 2x + 4y: (0,0) → 0, (0,2) → 8, (3,0) → 6, (0.5, 2.5) → 1 + 10 = 11. Max = 11.',k:1},
+{a:1,n:9,t:'mcq',q:'Number of solutions of\n6x + 15y = 3\n2x + 5y = 7',o:['0','1','2','Infinity'],c:[0],w:'Dividing the first by 3 gives 2x + 5y = 1, but the second says 2x + 5y = 7. Same left side, different right side: parallel lines, 0 solutions.',k:2},
+{a:1,n:10,t:'mcq',q:'There CANNOT be a system of linear equations with',o:['Only zero solution','Only one solution','Only two solutions','Infinite solutions'],c:[2],w:'Linear systems have 0, 1 or ∞ solutions, never exactly 2.',k:2},
+{a:2,n:1,t:'mcq',q:'A matrix that is both lower triangular and symmetric must be a',o:['non-diagonal but symmetric','diagonal matrix','both','none of the above'],c:[1],w:'Lower triangular: zeros above the diagonal. Symmetric: mirror image, so zeros below too. That makes it diagonal.',k:5},
+{a:2,n:2,t:'msq',q:'Which of these are subspaces of ℝ³?',o:['x = 2y + 1','x = 4y and z = y','x − 2y + 3z = 0','3x + y − z = 5'],c:[1,2],w:'Put in (0,0,0): A gives 0 = 1 ✗, D gives 0 = 5 ✗. B and C pass.',k:6},
+{a:2,n:3,t:'fb',q:'A is an 8×8 matrix whose entries below the diagonal are all 1 and all other entries 0. rank(A) = ___',c:['7'],w:'The first column is all zeros; the other 7 are independent. n − 1 = 7.',k:5},
+{a:2,n:4,t:'msq',q:'Choose the correct options',o:['In any vector space, (a + b)α = aα + bα','In any vector space, (ab)α = (aα)(bα)','A vector space may have more than one zero vector','W = {(x, y, 0) : x, y ∈ ℝ} has dimension 2'],c:[0,3],w:'A is a vector-space rule. B is wrong (the rule is (ab)α = a(bα)). C is wrong: the zero vector is unique. D: two free coordinates, so dimension 2.',k:0},
+{a:2,n:5,t:'mcq',q:'A is m×m. Which statement is equivalent to A being invertible?',o:['Ax = 0 has more than one solution.','Ax = b is inconsistent for every b.','Ax = 0 has only the trivial solution.','Ax = b has more than one solution for every b.'],c:[2],w:'Invertible ⇔ the only solution of Ax = 0 is x = 0.',k:5},
+{a:2,n:6,t:'mcq',q:'Optimal value of\nmax 3x + 2y\ns.t. x + y = 5, 2x + 3y = 13, y ≥ 0',o:['9','12','No feasible solution','+∞'],c:[1],w:'Two equations, two unknowns, so there is only one point. x = 5 − y gives 2(5 − y) + 3y = 13, so y = 3 and x = 2. Value = 6 + 6 = 12.',k:1},
+{a:2,n:7,t:'msq',q:'Which algorithm need not run in polynomial time for all LP instances?',o:['Ellipsoid','Interior point','Simplex','None of the above'],c:[2],w:'Simplex can take exponential time in the worst case. Ellipsoid and interior point are polynomial.',k:0},
+{a:2,n:8,t:'fb',q:'Value of (assume feasible):\nmax 3x + 10y + 2z\ns.t. 5x + 7y + 3z = 2\n−2x + 3y − z = 5\nx, y, z ≥ 0',c:['7'],w:'Add the two constraints: 3x + 10y + 2z = 2 + 5 = 7. That is exactly the objective, so the value is 7.',k:3},
+{a:2,n:9,t:'fb',q:'If (m, 8, −1) is a linear combination of (2, 1, 3) and (−1, 2, −2), then m = ___',c:['3/8','0.375'],w:'From the 2nd and 3rd parts: c + 2d = 8 and 3c − 2d = −1. Adding gives 4c = 7, so c = 7/4 and d = 25/8. m = 2c − d = 28/8 − 25/8 = 3/8.',k:4},
+{a:2,n:10,t:'mcq',q:'Solution of max 6x + 2y\ns.t. x + y ≥ 5, x − 2y = 1, x, y ≥ 0',o:['2','5','0','Infinity'],c:[3],w:'On the line x = 1 + 2y, y can grow forever and x + y ≥ 5 still holds. The objective grows without limit: unbounded, ∞.',k:1},
+{a:3,n:1,t:'mcq',q:'Which statement is true for a convex set S?',o:['For any x, y ∈ S, only the midpoint (x+y)/2 belongs to S.','For any x, y ∈ S and 0 ≤ λ ≤ 1, λx + (1 − λ)y ∈ S.','Every linear combination of points in S belongs to S.','Every conic combination of points in S belongs to S.'],c:[1],w:'This is the definition: the whole segment between any two points stays inside.',k:0},
+{a:3,n:2,t:'mcq',q:'According to Weyl\'s theorem, a polyhedron can be represented as',o:['The convex hull of finitely many points only.','The conic hull of finitely many vectors only.','The sum of a convex hull and a conic hull.','An affine subspace only.'],c:[2],w:'Polyhedron = convex hull (its corners) + conic hull (the directions it runs off in).',k:0},
+{a:3,n:3,t:'mcq',q:'Which statement correctly describes the representation of points in a polyhedron?',o:['Every point is a convex combination of its vertices.','Every point of a bounded polyhedron is a convex combination of its vertices.','Every point is a conic combination of its vertices.','A polyhedron must always be bounded.'],c:[1],w:'The key word is "bounded". Unbounded ones also need rays.',k:0},
+{a:3,n:4,t:'mcq',q:'If f is convex on a convex set S, then every local minimum of f is',o:['A global minimum.','Always unique.','Always a maximum.','Not necessarily feasible.'],c:[0],w:'For convex functions, local min = global min.',k:7},
+{a:3,n:5,t:'mcq',q:'The simplex method relies on the principle that the set of points where the optimal value is achieved',o:['is a subset of the vertices of the feasible region','has a non-empty intersection with the vertices of the feasible region','cannot contain a vertex of the feasible region','has a non-empty intersection with the interior of the feasible region'],c:[1],w:'At least one vertex is always optimal (other points may be too).',k:0},
+{a:3,n:6,t:'msq',q:'Which sets are NOT necessarily a cone?',o:['{(x, y) : x ≥ 0, y ≥ 0}','{(x, y) : y ≥ |x|}','{(x, y) : 2x + y = 5}','{(x, y) : −2 ≤ x ≤ 4, y ≥ 0}'],c:[2,3],w:'Scale a point by 10: "= 5" breaks, and the bound "x ≤ 4" breaks. A and B survive any scaling.',k:6},
+{a:3,n:7,t:'mcq',q:'Under usual addition and scalar multiplication, when is a cone V also a vector space?',o:['Always.','If for every v ∈ V, we also have −v ∈ V.','Only when V is non-empty.','Never.'],c:[1],w:'A cone already allows positive scaling. Adding −v allows negative scaling too, which makes it a vector space.',k:0},
+{a:3,n:8,t:'msq',q:'Which sets in ℝ² are convex but NOT affine?',o:['{x ≥ 0, y ≥ 0}','{2x + 3y = 7}','{x² + y² ≤ 1}','{x − y = 0}'],c:[0,2],w:'Affine = pure "=" (lines). Convex but not affine = regions with ≤ / ≥ (the quadrant, the disk).',k:6},
+{a:3,n:9,t:'mcq',q:'Which function is NOT convex on its stated domain?',o:['f(x) = x²','f(x) = 1/x, for x > 0','f(x) = x⁴','f(x) = x³'],c:[3],w:'Convex ⇔ f″ ≥ 0. For x³, f″ = 6x, which is negative when x < 0.',k:7},
+{a:3,n:10,t:'mcq',q:'The set of all points satisfying 3x + 4y + 9z ≤ 7 in three dimensions is',o:['a hyperplane','a half space','a line segment','a line'],c:[1],w:'"≤" gives a half-space. "=" would give a hyperplane.',k:6},
+{a:4,n:1,t:'mcq',q:'LP in standard form with m equality constraints and n variables. A basic feasible solution is obtained by',o:['Setting all n variables to positive values.','Choosing m basic variables and setting the remaining n − m variables to zero, provided the result is feasible.','Setting all m constraints to zero.','Choosing any n variables as basic variables.'],c:[1],w:'m basic variables, the rest set to zero, and everything ≥ 0.',k:0},
+{a:4,n:2,t:'mcq',q:'Which statement about basic feasible solutions (BFS) and vertices is correct?',o:['Every vertex corresponds to exactly one BFS.','Every BFS corresponds to a different vertex.','Every vertex is a BFS, but two different BFSs can correspond to the same vertex.','A vertex can never be represented by a BFS.'],c:[2],w:'Degeneracy: different bases can land on the same corner.',k:0},
+{a:4,n:3,t:'mcq',q:'Which statement about the Simplex algorithm is correct?',o:['It searches through all feasible points of the polyhedron.','It moves from one basic feasible solution to another to improve the objective value.','It can be applied only when the feasible region is bounded.','It always finds the optimal solution in polynomial time.'],c:[1],w:'It moves corner to corner, improving at each step.',k:0},
+{a:4,n:4,t:'mcq',q:'In the simplex method, slack variables are introduced to',o:['Convert equality constraints into inequalities.','Convert strict inequalities into non-strict inequalities.','Transform "≤" constraints into equality constraints.','Remove the non-negativity restrictions on variables.'],c:[2],w:'x + y ≤ 4 becomes x + y + s = 4 with s ≥ 0.',k:0},
+{a:4,n:5,t:'msq',q:'In the usual simplex form of the current BFS (max problem), which are true?',o:['Each basic variable is expressed in terms of the non-basic variables.','Each non-basic variable is expressed in terms of the basic variables.','The objective function contains only basic variables.','The objective function contains only non-basic variables.'],c:[0,3],w:'Basic variables are written in terms of non-basic ones, and the objective uses only non-basic ones.',k:8},
+{a:4,n:6,t:'mcq',q:'In a maximization problem, a non-basic variable can be chosen as the entering variable when its coefficient in the current objective is',o:['Negative.','Positive.','Zero.','Positive in every constraint.'],c:[1],w:'A positive coefficient means increasing that variable raises Z.',k:8},
+{a:4,n:7,t:'msq',q:'Current simplex form of a max problem:\nZ = 20 − 3x₄ − x₅ − 2x₆ (x₄, x₅, x₆ non-basic).\nWhich are correct?',o:['The current BFS is optimal.','x₄ can be chosen as an entering variable to increase the objective.','Increasing any non-basic variable cannot improve the objective.','At least one non-basic variable must enter the basis.'],c:[0,2],w:'All coefficients are negative, so nothing can improve Z: optimal.',k:8},
+{a:4,n:8,t:'mcq',q:'Final simplex form:\nmax 18 − (2/3)u − (1/3)v − (4/3)w\ny + (1/2)u + (1/3)v = 1/2\nz − (1/3)u + (1/4)v + (2/3)w = 1/4\nx + (2/3)u − (1/2)v + (1/3)w = 5/3\nThe optimal solution is',o:['x = 1/2, y = 0, z = 5/3, u = 0, v = −1/4, w = 0','x = 5/3, y = 1/2, z = 1/4, u = v = w = 0','x = 1/2, y = 1/4, z = 5/3, u = v = w = 0','x = 1/2, y = −1/4, z = 5/3, u = 1/4, v = 0, w = 1'],c:[1],w:'Set the non-basic variables u, v, w to 0. Each basic variable = its row\'s right side: y = 1/2, z = 1/4, x = 5/3.',k:8},
+{a:4,n:9,t:'fb',q:'Final simplex form:\nmax 18 − (2/3)u − (1/3)v − (4/3)w\n(constraints as in Q8).\nThe optimal value is ___',c:['18'],w:'With u = v = w = 0, the value is the constant: 18.',k:8},
+{a:4,n:10,t:'mcq',q:'According to Bland\'s rule, if more than one variable is eligible to leave the basis, which is chosen?',o:['The variable with the largest value in the current BFS.','The variable with the largest objective coefficient.','The eligible variable with the smallest index.','The variable with the smallest value in the current BFS.'],c:[2],w:'Bland = smallest index (this prevents cycling).',k:8},
+{a:5,n:1,t:'msq',q:'There need NOT exist a hyperplane strictly separating these two sets:',o:['S = {x : Ax ≤ b} and a point outside S','S = {x : Ax = b} and a point outside S','S = {x : Ax < b} and a point outside S','S = {x : Ax ≥ b} and a point outside S'],c:[2],w:'Strict "<" makes an open set. The outside point can sit right on its edge, so it can\'t be strictly separated. ≤, = and ≥ give closed sets, which always work.',k:10},
+{a:5,n:2,t:'msq',q:'System: x₁ + x₂ = 1, x₁ + 2x₂ = −1, x₁, x₂ ≥ 0.\nWhich vector shows infeasibility using Farkas\' lemma?',o:['y = (1, 0)','y = (−1, 1)','y = (1, 1)','y = (0, −1)'],c:[1,3],w:'y = (−1, 1): yᵀA = (−1+1, −1+2) = (0, 1) ≥ 0 and yᵀb = −1 − 1 = −2 < 0 ✓. The key also accepts (0, −1). ',x:'This was labelled single-answer, but the key marks both B and D. If you can tick only one, pick y = (−1, 1).',k:10},
+{a:5,n:3,t:'mcq',q:'X = {x ≥ 0, y ≥ 0, x + y ≤ 2}, Y = {x ≥ 2, y ≥ 2, x + y ≤ 6}. Which hyperplane strictly separates X from Y?',o:['x + y = 4','x + y = 3','2x + 2y = 5','x + y = 2'],c:[1],w:'On X, x + y ≤ 2. On Y, x + y ≥ 4. Any x + y = d with 2 < d < 4 works, so x + y = 3.',x:'2x + 2y = 5 is x + y = 2.5, which also works mathematically, but the key marks only x + y = 3.',k:10},
+{a:5,n:4,t:'mcq',q:'Pick the correct option',o:['If D is the dual of P then D is also the dual of D','If D is the dual of P then P is never the dual of D','If D is the dual of P then P is the dual of D','If D is the dual of P then P can only be the dual of D if it is infeasible'],c:[2],w:'The dual of the dual is the primal.',k:0},
+{a:5,n:5,t:'mcq',q:'Which of the following is true?',o:['Strong duality implies weak duality','Weak duality implies strong duality','Weak duality and strong duality are equivalent','None of the above'],c:[0],w:'Strong duality (equal values) automatically gives weak duality (max ≤ min). It doesn\'t work the other way.',k:0},
+{a:5,n:6,t:'mcq',q:'Primal: max z = 11x₁ + 19x₂\ns.t. 2x₁ + x₂ ≤ 6, 3x₁ − 2x₂ ≤ 8, x₁, x₂ ≤ 0.\nThe objective of the dual is',o:['Minimize 6y₁ + 8y₂','Maximize 6y₁ + 8y₂','Minimize 11y₁ + 19y₂','Maximize 2y₁ + 3y₂','Minimize y₁ + y₂','None of the above'],c:[0],w:'Max becomes Min, and the dual objective uses the right-hand sides (6, 8).',k:9},
+{a:5,n:7,t:'mcq',q:'Primal: max z = 11x₁ + 19x₂\ns.t. 2x₁ + x₂ ≤ 6, 3x₁ − 2x₂ ≤ 8, x₁, x₂ ≤ 0.\nThe constraints of the dual are',o:['2y₁ + 3y₂ = 11, y₁ − 2y₂ = 19','2y₁ + 3y₂ ≥ 11, y₁ − 2y₂ ≥ 19','2y₁ + 3y₂ ≤ 11, y₁ − 2y₂ ≤ 19','2y₁ + 3y₂ ≤ 6, y₁ − 2y₂ ≤ 8','2y₁ + 3y₂ ≥ 6, y₁ − 2y₂ ≥ 8','2y₁ + 3y₂ = 6, y₁ − 2y₂ = 8'],c:[2],w:'Read down the columns: x₁ has (2, 3), giving 2y₁ + 3y₂ with right side 11; x₂ has (1, −2), giving y₁ − 2y₂ with right side 19. Because x ≤ 0, the sign is "≤". (With x ≥ 0 it would be "≥".)',k:9},
+{a:5,n:8,t:'mcq',q:'Primal: max z = 11x₁ + 19x₂\ns.t. 2x₁ + x₂ ≤ 6, 3x₁ − 2x₂ ≤ 8, x₁, x₂ ≤ 0.\nThe constraints on the dual variables are',o:['y₁, y₂ = 0','y₁, y₂ ≤ 0','y₁, y₂ ≥ 0','y₁, y₂ ∈ ℝ','y₁ ≥ 0, y₂ ≤ 0'],c:[2],w:'A max problem with "≤" constraints gives y ≥ 0.',k:9},
+{a:5,n:9,t:'mcq',q:'Dual cone C* = {y : y·x ≥ 0 for all x ∈ C}. What is the dual cone of C = {(x, y) : x ≥ 0, y ≥ 0}?',o:['ℝ²','{x ≥ 0}','{x ≥ 0, y ≥ 0}','{y ≥ 0}','{x ≥ 0} ∪ {y ≥ 0}'],c:[2],w:'The first quadrant is its own dual (self-dual).',k:0},
+{a:5,n:10,t:'msq',q:'Mark the options where a strictly separating hyperplane need NOT exist between the two sets:',o:['S = {x² + y² ≥ 9} and a point outside S','S = {x²/a² + y²/b² ≤ 25} and a point outside S','S = {x² + y² < 4} and a point outside S','S = {x² + y² = 36} and a point outside S'],c:[0,2,3],w:'Only B always works, because it is closed AND convex (a filled ellipse). A: the outside of a circle surrounds the point (not convex). C: an open set (<). D: just the ring, not convex (e.g. the origin is outside it but enclosed).',k:10},
+{a:6,n:1,t:'msq',q:'Which of the following is NOT true about the equality in Von Neumann\'s minimax theorem?',o:['The row-player variable becomes the column-player variable on the other side.','The order of max and min is reversed on the two sides.','The same two strategy variables occur on both sides.','The payoff xᵀAy is linear jointly in (x, y).'],c:[0,3],w:'Only the order of max and min swaps; each variable stays with the same player. xᵀAy is BI-linear, not jointly linear.',k:0},
+{a:6,n:2,t:'mcq',q:'In the Prisoner\'s dilemma, which statement is correct?',o:['The Nash equilibrium gives the socially best outcome.','The Nash equilibrium is different from the socially optimal outcome.','There is no Nash equilibrium.','Both players always choose the socially optimal strategy.'],c:[1],w:'Both betray each other (the Nash equilibrium), even though both cooperating would be better for both.',k:0},
+{a:6,n:3,t:'mcq',q:'Two-player zero-sum game: the row player gets 7. The column player gets',o:['7','0','−7','It depends on the payoff matrix'],c:[2],w:'Zero-sum: the payoffs add to 0, so the column player gets −7.',k:11},
+{a:6,n:4,t:'mcq',q:'Which best describes a Nash equilibrium?',o:['No player can improve their payoff by changing strategy alone.','Both players receive the maximum possible payoff.','The sum of the players\' payoffs is maximized.','Both players must choose the same strategy.'],c:[0],w:'Each player\'s strategy is a best response to the other\'s.',k:0},
+{a:6,n:5,t:'mcq',q:'Zero-sum game, row maximises, column minimises. The ROW player plays the second row. Best strategy for the COLUMN player?',m:[[8,3,7],[5,9,1],[6,4,10]],o:['y = (1, 0, 0)','y = (0, 0, 1)','y = (0, 1, 0)','y = (1/3, 1/3, 1/3)'],c:[1],w:'Row 2 is (5, 9, 1). The column player wants the smallest, which is 1 in column 3.',k:11},
+{a:6,n:6,t:'mcq',q:'Same game. COLUMN plays y = (1/2, 1/3, 1/6). Best strategy for the ROW player?',m:[[8,3,7],[5,9,1],[6,4,10]],o:['x = (0, 1, 0)','x = (0, 0, 1)','x = (1, 0, 0)','x = (1/3, 1/3, 1/3)'],c:[2],w:'Row totals: R1 = 4 + 1 + 7/6 = 37/6 ≈ 6.17; R2 = 2.5 + 3 + 1/6 ≈ 5.67; R3 = 3 + 4/3 + 10/6 = 6. The row player wants the largest: row 1.',k:11},
+{a:6,n:7,t:'mcq',q:'Same game. ROW plays x = (1/2, 1/4, 1/4). Best strategy for the COLUMN player?',m:[[8,3,7],[5,9,1],[6,4,10]],o:['y = (1, 0, 0)','y = (0, 1, 0)','y = (0, 0, 1)','y = (1/3, 1/3, 1/3)'],c:[1],w:'Column totals: C1 = 4 + 1.25 + 1.5 = 6.75; C2 = 1.5 + 2.25 + 1 = 4.75; C3 = 3.5 + 0.25 + 2.5 = 6.25. The column player wants the smallest: column 2.',k:11},
+{a:6,n:8,t:'mcq',q:'In distributional complexity, the probability of error is taken with respect to',o:['Only the internal randomness of the protocol.','The number of communication rounds.','A probability distribution over the inputs.','The worst possible input only.'],c:[2],w:'"Distributional" means a distribution over the inputs.',k:0},
+{a:6,n:9,t:'mcq',q:'According to Yao\'s minimax principle, to prove a lower bound for a randomized algorithm it is sufficient to',o:['Find the best randomized algorithm for every input.','Find a probability distribution on inputs under which every deterministic algorithm has high expected cost.','Prove every deterministic algorithm has the same running time on every input.','Find a single input on which one randomized algorithm performs badly.'],c:[1],w:'Yao: a hard input distribution plus deterministic algorithms gives a lower bound for randomized algorithms.',k:0},
+{a:6,n:10,t:'mcq',q:'"The Minimax theorem can be used to prove the Nash equilibrium for a zero-sum two-player game, though the existence of a Nash equilibrium cannot be used to show the Minimax theorem."',o:['True','False'],c:[1],w:'False: each one can be used to prove the other.',k:0},
+{a:7,n:1,t:'mcq',q:'In the primal-dual approach to solving LPs, the purpose of the restricted primal solution is (most appropriate)',o:['Directly give the restricted dual solution','Directly give the original dual solution','Show that the complementary slackness conditions are not satisfied for the optimal solution','Improve the solution of the original primal'],c:[3],w:'Key answer: improve the solution of the original primal.',k:0},
+{a:7,n:2,t:'mcq',q:'Min-cut ILP from the lecture. For a solution (S, S̄), d(u,v) = 1 is meant to indicate',o:['u ∉ S and v ∈ S','u ∈ S and v ∉ S','u ∈ S and v ∈ S','u ∉ S and v ∉ S'],c:[1],w:'The edge is cut: it goes from inside S (u) to outside (v).',k:12},
+{a:7,n:3,t:'mcq',q:'Every edge capacity of G is divisible by 3. Then',o:['max-flow can\'t be a multiple of 3','max-flow may or may not be a multiple of 3','max-flow will be a multiple of 3','none of the above'],c:[2],w:'Max flow = min cut = a sum of multiples of 3, so it is a multiple of 3.',k:12},
+{a:7,n:4,t:'mcq',q:'G has integer capacities and may have several maximum flows. Which is true?',o:['Every maximum flow must have integer flow on every edge.','A maximum flow may have non-integer flow on some edges.','A maximum flow can be non-integer only if some capacity is non-integer.','The value of every maximum flow must be non-integer.'],c:[1],w:'An integer max flow EXISTS, but not every max flow is integer. For example, 5 can be split as 2.5 + 2.5.',k:12},
+{a:7,n:5,t:'msq',q:'(S, S̄) is a minimum s-t cut. Edge (u, v) has u ∈ S, v ∈ S̄. Its capacity is increased. Which are correct?',o:['The maximum flow might not increase in some cases.','The maximum flow will increase only in some cases.','The maximum flow must always increase.','The increase in max flow equals the increase in capacity of (u, v).'],c:[0,1],w:'Another min cut may stay unchanged, so the max flow may or may not increase.',k:12},
+{a:7,n:6,t:'msq',q:'Max flow in G = (V, E) is F (at least one s-t path). Every edge capacity is increased by 1. The new max flow F′ always satisfies',o:['F′ ≤ F + 1','F′ ≤ F + |E|','F′ ≥ F + 1','F′ = F'],c:[1,2],w:'Every cut gains at least 1 and at most |E|, so F + 1 ≤ F′ ≤ F + |E|.',k:12},
+{a:7,n:7,t:'fb',q:'Graph edges (capacity): s→v 4, v→w 5, w→t 8, s→x 7, x→y 6, y→v 4, y→t 5, y→w 2, v→x 3.\nThe flow you can send just along s → x → y → v → w → t is ___',c:['4'],w:'Bottleneck = smallest capacity on the path: min(7, 6, 4, 5, 8) = 4.',k:12},
+{a:7,n:8,t:'mcq',q:'Graph edges (capacity): s→v 4, v→w 5, w→t 8, s→x 7, x→y 6, y→v 4, y→t 5, y→w 2, v→x 3.\nWhich gives a minimum cut?',o:['S = {s}','S = {s, x}','S = {s, v, x}','S = {s, v, x, y}'],c:[1],w:'Add the edges leaving S: {s}: 4 + 7 = 11. {s, x}: s→v 4 + x→y 6 = 10. {s, v, x}: v→w 5 + x→y 6 = 11. {s, v, x, y}: 5 + 5 + 2 = 12. Smallest = 10.',k:12},
+{a:7,n:9,t:'fb',q:'Graph edges (capacity): s→v 4, v→w 5, w→t 8, s→x 7, x→y 6, y→v 4, y→t 5, y→w 2, v→x 3.\nThe maximum flow is ___',c:['10'],w:'Max flow = min cut = 10.',k:12},
+{a:7,n:10,t:'mcq',q:'In a feasible flow network, for any vertex v other than s and t, which must hold?',o:['Σ f(v,u) > Σ f(u,v)','Σ f(v,u) < Σ f(u,v)','Σ f(v,u) = Σ f(u,v)','Σ f(v,u) = 0'],c:[2],w:'Flow conservation: what flows in flows out.',k:12},
+{a:8,n:1,t:'fb',q:'U = {1,2,3,4,5,6,7}; S₁ = {1,2,3,4}, S₂ = {3,5}, S₃ = {5,6,7}, S₄ = {1,6}, S₅ = {2,7}.\nThe number of sets in the smallest set cover is ___',c:['2'],w:'No single set has all 7, but S₁ ∪ S₃ = {1,…,7}. So 2.',k:13},
+{a:8,n:2,t:'mcq',q:'In the set cover problem, the objective is to',o:['Select the minimum number of subsets whose union covers the maximum number of elements.','Select the minimum number of subsets whose union covers every element of the universe.','Select the maximum number of subsets whose union covers every element of the universe.','Select the minimum number of subsets whose intersection covers every element of the universe.'],c:[1],w:'Minimum number of sets, and their union must cover everything.',k:13},
+{a:8,n:3,t:'mcq',q:'The rounding for the set cover LP solution is repeated multiple times to',o:['increase the solution\'s value.','make the solution a set cover with high probability.','decrease the solution\'s value.','make sure there is an element not covered, with high probability.'],c:[1],w:'Repeating makes it very likely every element gets covered.',k:13},
+{a:8,n:4,t:'mcq',q:'Program: max Σ xₑ  s.t.  Σ (e at v) xₑ ≤ 1 for every vertex v,  0 ≤ xₑ ≤ 1.\nWhich statement is correct?',o:['It is an integer programming formulation of maximum matching.','It is a linear programming relaxation of maximum matching.','It is an LP whose every feasible solution is a matching.','It is a nonlinear programming relaxation of maximum matching.'],c:[1],w:'0 ≤ xₑ ≤ 1 allows fractions, so it is a relaxation. xₑ ∈ {0, 1} would be the integer program.',k:13},
+{a:8,n:5,t:'msq',q:'Same matching LP. Each edge e is selected independently with probability xₑ/2. Which are correct?',o:['This is a randomized rounding scheme.','This is a deterministic rounding scheme.','The selected edges need not form a matching.','The selected edges always form a feasible matching.'],c:[0,2],w:'Picking at random makes it randomized. Two edges at the same vertex could both be picked, so it is not always a matching.',k:13},
+{a:8,n:6,t:'msq',q:'Same matching LP. Deterministic rounding: select e iff xₑ > 1/2. Which are correct?',o:['Two selected edges may share a common vertex.','The rounded solution may have value 0 even when the LP value is positive.','The rounded solution is always a feasible matching.','The rounded solution is always at least half of the LP value.'],c:[1,2],w:'Two edges at one vertex can\'t both be > 1/2 (their sum is ≤ 1), so it is always a matching. But if every xₑ = 1/2 (e.g. a triangle), nothing is picked: value 0.',k:13},
+{a:8,n:7,t:'mcq',q:'In supervised learning, the learning algorithm is provided with',o:['Training examples without any corresponding output information.','Training examples with outputs generated randomly during training.','Training examples together with their corresponding labels or target values.','Training examples with labels available only after the final prediction.'],c:[2],w:'Supervised = labelled data.',k:14},
+{a:8,n:8,t:'mcq',q:'Quadratic classifier f(x₁, x₂) = a₀ + a₁x₁ + a₂x₂ + a₃x₁² + a₄x₁x₂ + a₅x₂². How can this be expressed with LP constraints?',o:['Treat 1, x₁, x₂ as fixed features and use only a₀, a₁, a₂ as variables.','Treat x₁², x₁x₂, x₂² as fixed features and use only a₃, a₄, a₅ as variables.','Treat 1, x₁, x₂, x₁², x₁x₂, x₂² as fixed features and use a₀, …, a₅ as variables.','Treat a₀, …, a₅ as fixed coefficients and use 1, x₁, x₂, x₁², x₁x₂, x₂² as variables.'],c:[2],w:'The data values are known numbers; all six coefficients are the unknowns. It is still linear in the a\'s.',k:14},
+{a:8,n:9,t:'msq',q:'Which statements are true about linear regression with L₁ error?',o:['It minimizes the sum of the absolute deviations between predicted and actual values.','It can be formulated as an LP by introducing auxiliary variables for the absolute errors.','It minimizes the sum of the squared deviations.','Its objective is to find a hyperplane passing through the maximum number of data points.'],c:[0,1],w:'L₁ = absolute values, which become an LP with helper variables.',k:14},
+{a:8,n:10,t:'msq',q:'Pick the correct options.',o:['Linear regression with L₂ error can be written as a linear program.','Linear regression with L₁ error can be written as a linear program.','L₁ error is the sum of absolute errors squared.','L₁ error is the sum of absolute errors.'],c:[1,3],w:'L₁ (absolute) gives an LP; L₂ (squares) does not.',k:14},
+/* changed-numbers practice */
+{a:0,n:1,t:'mcq',q:'Feasible region formed by x + y ≤ 6, 2x + 2y ≥ 14, x, y ≥ 0 is',o:['Bounded','Unbounded','Lies in first and second quadrant','Does not exist'],c:[3],w:'2x + 2y ≥ 14 means x + y ≥ 7, which clashes with x + y ≤ 6.',k:1},
+{a:0,n:2,t:'fb',q:'max 3x + 5y\ns.t. y − x ≤ 2, x + y ≤ 4, x, y ≥ 0.\nOptimal value = ___',c:['18'],w:'Corners: (0,0) → 0, (0,2) → 10, (4,0) → 12, and where y = x + 2 meets x + y = 4, which is (1, 3) → 3 + 15 = 18. Max = 18.',k:1},
+{a:0,n:3,t:'mcq',q:'Number of solutions of\n4x + 10y = 6\n2x + 5y = 3',o:['0','1','2','Infinity'],c:[3],w:'The first equation is exactly 2 × the second (including 6 = 2 × 3): same line, infinitely many.',k:2},
+{a:0,n:4,t:'mcq',q:'Number of solutions of\nx + 2y = 5\n3x − y = 1',o:['0','1','2','Infinity'],c:[1],w:'1/3 ≠ 2/(−1), so the lines cross once (at x = 1, y = 2).',k:2},
+{a:0,n:5,t:'fb',q:'max 2x + 3y\ns.t. x + y = 6, x + 2y = 10, y ≥ 0.\nOptimal value = ___',c:['16'],w:'Subtracting the equations gives y = 4, so x = 2. Value = 4 + 12 = 16.',k:1},
+{a:0,n:6,t:'fb',q:'Value of (assume feasible):\nmax 4x + 5y + z\ns.t. 3x + 2y + z = 4\nx + 3y = 6\nx, y, z ≥ 0',c:['10'],w:'Add the constraints: 4x + 5y + z = 4 + 6 = 10, which is the objective.',k:3},
+{a:0,n:7,t:'fb',q:'If (m, 5, 4) is a linear combination of (1, 1, 2) and (2, −1, 1), then m = ___',c:['-1'],w:'From the 2nd and 3rd parts: c − d = 5 and 2c + d = 4. Adding gives 3c = 9, so c = 3 and d = −2. m = c + 2d = 3 − 4 = −1.',k:4},
+{a:0,n:8,t:'fb',q:'A 6×6 matrix has 1s strictly below the diagonal and 0s elsewhere. rank = ___',c:['5'],w:'n − 1 = 5.',k:5},
+{a:0,n:9,t:'msq',q:'Which are subspaces of ℝ³?',o:['x + y + z = 0','x = 3y + 2','x = 2y and z = 5y','x + y = 1'],c:[0,2],w:'Put in (0,0,0): B gives 0 = 2 ✗ and D gives 0 = 1 ✗.',k:6},
+{a:0,n:10,t:'msq',q:'Which sets in ℝ² are NOT necessarily cones?',o:['y ≥ 2|x|','x + y = 3','x ≥ 0','0 ≤ y ≤ 5'],c:[1,3],w:'Scale by 10: "= 3" breaks and "y ≤ 5" breaks.',k:6},
+{a:0,n:11,t:'mcq',q:'Which function is NOT convex?',o:['eˣ','|x|','−x²','x² + 1'],c:[2],w:'f″ of −x² is −2 < 0.',k:7},
+{a:0,n:12,t:'mcq',q:'The set 2x − y + 4z = 3 in 3D is',o:['a hyperplane','a half space','a line segment','a line'],c:[0],w:'"=" gives a hyperplane.',k:6},
+{a:0,n:13,t:'msq',q:'Simplex form of a max problem: Z = 15 + 2x₄ − x₅ (x₄, x₅ non-basic). Which are correct?',o:['The current BFS is optimal.','x₄ can enter to increase Z.','x₅ can enter to increase Z.','The current BFS is not yet optimal.'],c:[1,3],w:'x₄ has a positive coefficient (+2), so it can enter. Not optimal yet.',k:8},
+{a:0,n:14,t:'mcq',q:'Final simplex form: max 25 − 2u − v\ns.t. x + u − v = 4, y + 2u + v = 3.\nOptimal solution and value?',o:['x = 4, y = 3, value 25','x = 3, y = 4, value 25','x = 4, y = 3, value 22','x = 0, y = 0, value 25'],c:[0],w:'u = v = 0, so x = 4, y = 3, and the value is the constant 25.',k:8},
+{a:0,n:15,t:'mcq',q:'Primal: max 5x₁ + 7x₂\ns.t. x₁ + 3x₂ ≤ 10, 4x₁ + x₂ ≤ 12, x₁, x₂ ≥ 0.\nThe dual constraints are',o:['y₁ + 4y₂ ≥ 5, 3y₁ + y₂ ≥ 7','y₁ + 4y₂ ≤ 5, 3y₁ + y₂ ≤ 7','y₁ + 3y₂ ≥ 5, 4y₁ + y₂ ≥ 7','10y₁ + 12y₂ ≥ 5'],c:[0],w:'Columns: x₁ has (1, 4), x₂ has (3, 1). Since x ≥ 0, the sign is "≥".',k:9},
+{a:0,n:16,t:'mcq',q:'Primal: max 5x₁ + 7x₂\ns.t. x₁ + 3x₂ ≤ 10, 4x₁ + x₂ ≤ 12, x₁, x₂ ≥ 0.\nThe dual objective is',o:['Minimize 10y₁ + 12y₂','Maximize 10y₁ + 12y₂','Minimize 5y₁ + 7y₂','Maximize 5y₁ + 7y₂'],c:[0],w:'Max becomes Min, using the right sides 10 and 12.',k:9},
+{a:0,n:17,t:'mcq',q:'x₁ + x₂ = 2, 2x₁ + x₂ = −3, x₁, x₂ ≥ 0. Which y proves infeasibility (yᵀA ≥ 0, yᵀb < 0)?',o:['y = (1, 0)','y = (0, 1)','y = (−1, 0)','y = (1, −1)'],c:[1],w:'y = (0, 1): yᵀA = (2, 1) ≥ 0 and yᵀb = −3 < 0 ✓. The others fail one of the two tests.',k:10},
+{a:0,n:18,t:'mcq',q:'X = {x, y ≥ 0, x + y ≤ 3}, Y = {x ≥ 3, y ≥ 3, x + y ≤ 10}. Which hyperplane strictly separates X and Y?',o:['x + y = 3','x + y = 5','2x + 2y = 13','x + y = 6'],c:[1],w:'X: x + y ≤ 3. Y: x + y ≥ 6. You need 3 < d < 6. 2x + 2y = 13 is x + y = 6.5 ✗.',k:10},
+{a:0,n:19,t:'mcq',q:'Zero-sum game. ROW plays row 1. Best strategy for the COLUMN player?',m:[[2,6,1],[4,3,5],[7,0,3]],o:['y = (1, 0, 0)','y = (0, 1, 0)','y = (0, 0, 1)','y = (1/3, 1/3, 1/3)'],c:[2],w:'Row 1 is (2, 6, 1). The smallest is 1, in column 3.',k:11},
+{a:0,n:20,t:'mcq',q:'Same game. COLUMN plays y = (1/2, 1/2, 0). Best strategy for the ROW player?',m:[[2,6,1],[4,3,5],[7,0,3]],o:['x = (1, 0, 0)','x = (0, 1, 0)','x = (0, 0, 1)','x = (1/3, 1/3, 1/3)'],c:[0],w:'R1 = 1 + 3 = 4, R2 = 2 + 1.5 = 3.5, R3 = 3.5 + 0 = 3.5. Largest: row 1.',k:11},
+{a:0,n:21,t:'mcq',q:'Same game. ROW plays x = (1/2, 0, 1/2). Best strategy for the COLUMN player?',m:[[2,6,1],[4,3,5],[7,0,3]],o:['y = (1, 0, 0)','y = (0, 1, 0)','y = (0, 0, 1)','y = (1/3, 1/3, 1/3)'],c:[2],w:'C1 = 1 + 3.5 = 4.5, C2 = 3 + 0 = 3, C3 = 0.5 + 1.5 = 2. Smallest: column 3.',k:11},
+{a:0,n:22,t:'mcq',q:'Zero-sum game: the row player\'s payoff is −4. The column player\'s payoff is',o:['−4','0','4','It depends'],c:[2],w:'The payoffs add to zero, so it is 4.',k:11},
+{a:0,n:23,t:'mcq',q:'Edges (capacity): s→a 5, s→b 3, a→b 2, a→t 4, b→t 6. Which is a minimum cut?',o:['S = {s}','S = {s, a}','S = {s, b}','S = {s, a, b}'],c:[0],w:'{s}: 5 + 3 = 8. {s, a}: 3 + 2 + 4 = 9. {s, b}: 5 + 6 = 11. {s, a, b}: 4 + 6 = 10. Smallest: 8.',k:12},
+{a:0,n:24,t:'fb',q:'Edges (capacity): s→a 5, s→b 3, a→b 2, a→t 4, b→t 6. Max flow = ___',c:['8'],w:'Max flow = min cut = 8.',k:12},
+{a:0,n:25,t:'fb',q:'A path has edge capacities 9 → 3 → 7 → 5. Flow along just this path = ___',c:['3'],w:'Smallest capacity on the path: 3.',k:12},
+{a:0,n:26,t:'mcq',q:'Every edge capacity is an even number. The max flow is',o:['always odd','always even','could be either','always zero'],c:[1],w:'A sum of even numbers is even (max flow = min cut).',k:12},
+{a:0,n:27,t:'fb',q:'U = {1,…,6}; S₁ = {1,2,3}, S₂ = {4,5}, S₃ = {3,4,5,6}, S₄ = {1,6}, S₅ = {2,5}. Smallest set cover size = ___',c:['2'],w:'No set has all 6, but S₁ ∪ S₃ = {1,…,6}.',k:13},
+{a:0,n:28,t:'mcq',q:'The matching program with xₑ ∈ {0, 1} (instead of 0 ≤ xₑ ≤ 1) is',o:['An integer programming formulation of maximum matching','A linear programming relaxation of maximum matching','A nonlinear relaxation','A randomized rounding scheme'],c:[0],w:'Restricting xₑ to 0 or 1 makes it the integer program. The relaxation is 0 ≤ xₑ ≤ 1.',k:13}
+];
+Q.forEach(q=>q.id=q.a?('a'+q.a+'q'+q.n):('t'+q.n));
+const AQ=Q.filter(q=>q.a),TQ=Q.filter(q=>!q.a);
+const K='lpp-kit-v1';
+let P={};try{P=JSON.parse(localStorage.getItem(K))||{}}catch(e){P={}}
+const save=()=>{try{localStorage.setItem(K,JSON.stringify(P))}catch(e){}};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const lab=q=>q.a?`Assignment ${q.a} · Q${q.n}`:`Practice ${q.n}`;
+const kind={mcq:'Pick one',msq:'Pick all that apply',fb:'Type the answer'};
+const ansText=q=>q.t==='fb'?q.c[0]:q.c.map(i=>q.o[i]).join('  +  ');
+const trickTag=q=>q.k?`<a class="tag l" href="#trick-${q.k}">Lesson ${q.k}: ${esc(T[q.k-1].t)}</a>`:'<span class="tag m">Memorise</span>';
+const mx=m=>m?`<table class="mx" aria-label="Payoff matrix">${m.map(r=>'<tr>'+r.map(v=>`<td>${v}</td>`).join('')+'</tr>').join('')}</table>`:'';
+const $=id=>document.getElementById(id);
+
+function drawMap(){
+ $('map').innerHTML=[1,2,3,4,5,6,7,8].map(a=>`<div class="mrow"><span>A${a}</span><div class="cells">${AQ.filter(q=>q.a===a).map(q=>`<i class="${P[q.id]===1?'r':P[q.id]===0?'w':''}" title="${lab(q)}"></i>`).join('')}</div></div>`).join('');
+ const r=AQ.filter(q=>P[q.id]===1).length,w=AQ.filter(q=>P[q.id]===0).length;
+ $('count').innerHTML=`<span><b>${r}</b>of 80 right</span><span><b>${w}</b>to fix</span><span><b>${80-r-w}</b>not tried</span>`;
+}
+
+const PARTS=[[0,'Start here'],[1,'Part 1 · Solving small LPs'],[4,'Part 2 · Vectors, matrices and sets'],[8,'Part 3 · Simplex, duality and Farkas'],[11,'Part 4 · Games, flows and applications']];
+const LS=[{n:0,t:L0.t},...T],NL=LS.length;
+const LK='lpp-learned-v1';let LD={};try{LD=JSON.parse(localStorage.getItem(LK))||{}}catch(e){}
+const wex=(e,h)=>e?`<h4>${h}</h4><p class="prob">${e.q}</p><ol class="sol">${e.s.map(s=>`<li>${s}</li>`).join('')}</ol><p class="answer"><span>Answer:</span>${e.a}</p>`:'';
+const blk=b=>(b.h?`<h5>${b.h}</h5>`:'')+(b.p?b.p.map(p=>`<p>${p}</p>`).join(''):'')+(b.html||'')+(b.svg?`<figure class="lfig">${b.svg}${b.cap?`<figcaption>${b.cap}</figcaption>`:''}</figure>`:'')+(b.chk?`<details class="chk"><summary><b class="qc">Quick check:</b> ${b.chk}</summary><p class="ca">${b.a}</p></details>`:'');
+const goalBox=(q,lbl)=>`<div class="goal"><p class="gl">${lbl}</p><p class="gq">${esc(q.q)}</p>${mx(q.m)}${q.o?`<ol>${q.o.map(o=>`<li>${esc(o)}</li>`).join('')}</ol>`:''}</div>`;
+$('lessonList').innerHTML=LS.map((t,i)=>{const d=TD[t.n]||{},pt=PARTS.find(p=>p[0]===t.n),nx=LS[i+1],z=t.n?TZ[t.n]:L0.z,g=Q.find(q=>q.id===GOAL[t.n]);
+ const det=(d.d||[]).filter((_,j)=>!(DSKIP[t.n]||[]).includes(j));
+ const kick=t.n===0?'Lesson 0 · no maths needed':`Lesson ${t.n} of 14 · ${t.l?'<b>Learn the method</b>: changed numbers are solved the same way':'<b class="m">Mostly theory</b>: understand the idea, memorise the answers'}`;
+ return `${pt?`<p class="partH">${pt[1]}</p>`:''}<article class="lesson" id="trick-${t.n}">
+ <p class="kick">${kick}</p>
+ <h3>${esc(t.t)}</h3>
+ ${g?goalBox(g,`By the end of this lesson you can answer this · ${lab(g)}`)+'<p class="soft">Don\'t try it yet. Read on, and we\'ll come back to it at the end.</p>':''}
+ ${t.n?'<h4>Start from zero</h4>':''}${z.map(blk).join('')}
+ ${t.s?`<h4>The method, in short</h4><ol class="steps">${t.s.map(s=>`<li><span>${s}</span></li>`).join('')}</ol>`:''}
+ ${t.x?`<div class="remember"><p class="rl">Remember</p><p>${t.x}</p></div>`:''}
+ ${wex(d.e,'Worked example')}${wex(d.e2,'Try a twist')}
+ ${det.length?`<h4>Details and tricky cases</h4>${det.map(p=>`<p>${p}</p>`).join('')}`:''}
+ ${g?`<h4>Now answer the exam question</h4>${goalBox(g,lab(g))}<details class="chk"><summary><b class="qc">Your turn:</b> work it out, then tap to check</summary><div class="ca"><p>Answer: <b>${esc(ansText(g))}</b></p><p>${esc(g.w)}</p>${g.x?`<p class="warn">${esc(g.x)}</p>`:''}</div></details>`:''}
+ <div class="lfoot">${t.r?`<p class="refs">Comes up in: ${t.r}</p>`:'<p class="refs"></p>'}<button type="button" class="done" data-l="${t.n}" aria-pressed="${!!LD[t.n]}">${LD[t.n]?'Learned ✓':'Mark as learned'}</button>${nx?`<a class="nxt" href="#trick-${nx.n}">Next: ${esc(nx.t)} →</a>`:`<a class="nxt" href="#quiz">Now test yourself →</a>`}</div>
+</article>`}).join('');
+function drawToc(){
+ const html=LS.map(t=>{const pt=PARTS.find(p=>p[0]===t.n);return `${pt?(t.n>0?'</ol>':'')+`<p class="part">${pt[1].includes(' · ')?pt[1].split(' · ')[1]:pt[1]}</p><ol>`:''}<li><a href="#trick-${t.n}" data-t="${t.n}"><span>${t.n}.</span><span>${esc(t.t)}</span><span class="ck">${LD[t.n]?'✓':''}</span></a></li>`}).join('')+'</ol>';
+ $('toc').innerHTML=html;
+ const n=LS.filter(t=>LD[t.n]).length;
+ $('lprog').innerHTML=`<b>${n} of ${NL}</b> lessons learned${n===NL?'. Now go to Quiz me.':''} · <a href="#" data-open="toc">see all lessons</a>`;$('dprog').textContent=`${n} of ${NL} learned`;
+}
+drawToc();
+const dr=$('drawer');
+function openToc(){dr.showModal();const c=$('toc').querySelector('a.cur');if(c)c.scrollIntoView({block:'center'})}
+$('tocBtn').addEventListener('click',openToc);
+$('lprog').addEventListener('click',e=>{if(e.target.closest('[data-open]')){e.preventDefault();openToc()}});
+$('drawerX').addEventListener('click',()=>dr.close());
+dr.addEventListener('click',e=>{if(e.target===dr||e.target.closest('a'))dr.close()});
+$('lessonList').addEventListener('click',e=>{const b=e.target.closest('[data-l]');if(!b)return;const n=b.dataset.l;LD[n]=!LD[n];try{localStorage.setItem(LK,JSON.stringify(LD))}catch(_){}b.setAttribute('aria-pressed',!!LD[n]);b.textContent=LD[n]?'Learned ✓':'Mark as learned';drawToc();markCur()});
+let curL=0;
+function markCur(){document.querySelectorAll('.toc a').forEach(a=>a.classList.toggle('cur',+a.dataset.t===curL))}
+if('IntersectionObserver' in window){const io=new IntersectionObserver(es=>{es.forEach(en=>{if(en.isIntersecting){curL=+en.target.id.split('-')[1];markCur()}})},{rootMargin:'-20% 0px -70% 0px'});document.querySelectorAll('.lesson').forEach(l=>io.observe(l))}
+markCur();
+
+let F='all';
+const filters=[['all','All 80'],...[1,2,3,4,5,6,7,8].map(a=>['a'+a,'A'+a]),['tw','Changed-numbers practice']];
+function drawFil(){$('afil').innerHTML=filters.map(([v,l])=>`<button type="button" class="chip" data-f="${v}" aria-pressed="${F===v}">${l}</button>`).join('')}
+function drawList(){
+ const list=F==='all'?AQ:F==='tw'?TQ:AQ.filter(q=>'a'+q.a===F);
+ const hide=$('hide').checked;
+ $('alist').innerHTML=list.map(q=>`<article class="card${hide?' hid':''}" data-id="${q.id}"><div class="qh"><span>${lab(q)}</span><span>${kind[q.t]}</span></div><div class="qt">${esc(q.q)}</div>${mx(q.m)}${q.t==='fb'?'':`<ol class="opts">${q.o.map((o,i)=>`<li class="${q.c.includes(i)?'ok':''}"><span>${L[i]}.</span><span>${esc(o)}</span></li>`).join('')}</ol>`}<div class="reveal">Tap to show the answer</div><div class="ans"><p><b>Answer: ${esc(q.t==='fb'?q.c[0]:q.c.map(i=>L[i]).join(', '))}</b>. ${esc(q.w)}</p>${q.x?`<p class="warn">${esc(q.x)}</p>`:''}${trickTag(q)}</div></article>`).join('');
+}
+$('afil').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(!b)return;F=b.dataset.f;drawFil();drawList()});
+$('hide').addEventListener('change',drawList);
+$('alist').addEventListener('click',e=>{const c=e.target.closest('.card.hid');if(c)c.classList.remove('hid')});
+
+let cur='';
+$('rlist').innerHTML=AQ.map(q=>{const h=q.a!==cur?`<h3>Assignment ${q.a}</h3>`:'';cur=q.a;return h+`<li><span class="lab">A${q.a} Q${q.n}${q.k?' · lesson '+q.k:''}</span>${esc(q.q.replace(/\n/g,' · '))} →<b>${esc(ansText(q))}</b></li>`}).join('');
+
+const S={order:[],i:0,sel:new Set(),done:false,right:0,seen:0,perm:[]};
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+function build(){
+ const p=$('pool').value;
+ let l=p==='all'?AQ:p==='twist'?TQ:p==='todo'?AQ.filter(q=>P[q.id]!==1):p==='wrong'?Q.filter(q=>P[q.id]===0):AQ.filter(q=>'a'+q.a===p);
+ Object.assign(S,{order:shuffle(l.map(q=>q.id)),i:0,right:0,seen:0});
+ next(0);
+}
+function next(step){
+ S.i+=step;S.sel=new Set();S.done=false;
+ const q=Q.find(x=>x.id===S.order[S.i]);
+ if(q&&q.o){const fixed=q.o.some(o=>/above|^both|^none|^true|^false/i.test(o));S.perm=$('shuf').checked&&!fixed?shuffle(q.o.map((_,i)=>i)):q.o.map((_,i)=>i)}
+ drawQ();
+}
+function drawQ(){
+ const left=S.order.length-S.i;
+ $('score').textContent=`${S.right} of ${S.seen} right this round · ${Math.max(left,0)} left`;
+ const q=Q.find(x=>x.id===S.order[S.i]);
+ if(!q){
+  const empty=!S.order.length;
+  $('qbox').innerHTML=`<h3>${empty?'Nothing here.':'Round finished: '+S.right+' of '+S.seen+' right.'}</h3><p class="soft">${empty?'This set is empty. If you picked "Not right yet" or "Only ones I got wrong", that means you have them all right.':'Run "Not right yet" until it is empty, then try the changed-numbers practice.'}</p><div class="bar"><button class="pri" type="button" data-act="again">Go again</button></div>`;
+  return;
+ }
+ let body='';
+ if(q.t==='fb'){body=`<div class="bar"><input type="text" id="fbin" inputmode="text" autocomplete="off" aria-label="Your answer" ${S.done?'disabled':''}><button class="pri" type="button" data-act="check" ${S.done?'disabled':''}>Check</button></div>`}
+ else{
+  body=`<div class="opts">${S.perm.map((oi,di)=>{let cls='';if(S.done){if(q.c.includes(oi))cls='ok';else if(S.sel.has(oi))cls='bad'}return `<button type="button" data-o="${oi}" class="${cls}" aria-pressed="${S.sel.has(oi)}" ${S.done?'disabled':''}><span>${L[di]}.</span><span>${esc(q.o[oi])}</span></button>`}).join('')}</div>`;
+  if(q.t==='msq'&&!S.done)body+=`<button class="pri" type="button" data-act="check">Check</button>`;
+ }
+ let fb='';
+ if(S.done){
+  const ok=P[q.id]===1;
+  fb=`<div class="fb"><h3 class="${ok?'y':'n'}">${ok?'Correct':'Not quite'}</h3><p>Answer: <b>${esc(ansText(q))}</b></p><p>${esc(q.w)}</p>${q.x?`<p class="warn">${esc(q.x)}</p>`:''}${trickTag(q)}<div class="bar" style="margin:10px 0 0"><button class="pri" type="button" data-act="next">Next question</button></div></div>`;
+ }
+ $('qbox').innerHTML=`<div class="qh"><span>${lab(q)}</span><span>${kind[q.t]}</span></div><div class="qt">${esc(q.q)}</div>${mx(q.m)}${body}${fb}`;
+ if(q.t==='fb'&&!S.done){const i=$('fbin');i.value=S.typed||'';i.focus({preventScroll:true})}
+ if(S.done)$('qbox').querySelector('[data-act=next]').focus({preventScroll:true});
+}
+const norm=s=>String(s).toLowerCase().replace(/\s+/g,'').replace(/−/g,'-');
+function check(){
+ const q=Q.find(x=>x.id===S.order[S.i]);if(!q||S.done)return;
+ let ok;
+ if(q.t==='fb'){const v=norm($('fbin').value);if(!v)return;ok=q.c.some(a=>norm(a)===v)}
+ else{if(!S.sel.size)return;ok=S.sel.size===q.c.length&&q.c.every(i=>S.sel.has(i))}
+ S.done=true;S.seen++;if(ok)S.right++;P[q.id]=ok?1:0;save();drawMap();drawQ();
+}
+$('qbox').addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b||b.disabled)return;
+ const q=Q.find(x=>x.id===S.order[S.i]);
+ if(b.dataset.o!==undefined&&q){const o=+b.dataset.o;if(q.t==='mcq'){S.sel=new Set([o]);check()}else{S.sel.has(o)?S.sel.delete(o):S.sel.add(o);drawQ()}return}
+ const a=b.dataset.act;
+ if(a==='check')check();else if(a==='next')next(1);else if(a==='again')build();
+});
+$('qbox').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='fbin')check()});
+$('pool').addEventListener('change',build);
+$('shuf').addEventListener('change',()=>next(0));
+$('reset').addEventListener('click',()=>{
+ const b=$('reset');
+ if(b.dataset.sure){P={};save();drawMap();build();b.textContent='Reset my progress';delete b.dataset.sure}
+ else{b.dataset.sure='1';b.textContent='Tap again to erase all progress';setTimeout(()=>{b.textContent='Reset my progress';delete b.dataset.sure},4000)}
+});
+
+const views=['tricks','answers','quiz','rapid'];
+function route(){
+ const h=location.hash.slice(1);
+ let v=views.includes(h)?h:h.startsWith('trick-')?'tricks':'tricks';
+ document.querySelectorAll('section[data-v]').forEach(s=>s.classList.toggle('on',s.dataset.v===v));
+ document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on',a.dataset.n===v));
+ $('tocBtn').hidden=v!=='tricks';
+ if(h.startsWith('trick-')){const el=$(h);if(el)el.scrollIntoView()}
+ else if(views.includes(h)){document.querySelector('nav').scrollIntoView()}
+}
+addEventListener('hashchange',route);
+drawMap();drawFil();drawList();build();route();
+}
+</script>
+</body>
+</html>
