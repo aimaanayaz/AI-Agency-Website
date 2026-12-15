@@ -284,7 +284,7 @@ a{color:var(--sky);text-underline-offset:3px}
  <div class="bar">
   <select id="pool" aria-label="Which questions">
    <option value="todo">Not right yet (start here)</option>
-   <option value="all">All 80 assignment questions</option>
+   <option value="all">All 85 assignment questions</option>
    <option value="a1">Assignment 1</option><option value="a2">Assignment 2</option><option value="a3">Assignment 3</option><option value="a4">Assignment 4</option>
    <option value="a5">Assignment 5</option><option value="a6">Assignment 6</option><option value="a7">Assignment 7</option><option value="a8">Assignment 8</option>
    <option value="twist">Changed-numbers practice (28)</option>
@@ -303,10 +303,10 @@ a{color:var(--sky);text-underline-offset:3px}
 
 <section class="band" data-v="rapid"><div class="wrap">
  <h2>Quick revision</h2>
- <p class="soft">Tomorrow morning: first the Memorise boxes (say each answer before you tap), then skim the 80 answers.</p>
+ <p class="soft">Tomorrow morning: first the Memorise boxes (say each answer before you tap), then skim the 85 answers.</p>
  <h2 style="margin-top:28px">All Memorise boxes</h2>
  <div id="mlist"></div>
- <h2 style="margin-top:44px">All 80 answers</h2>
+ <h2 style="margin-top:44px">All 85 answers</h2>
  <ul class="rapid" id="rlist"></ul>
 </div></section>
 </main>
@@ -773,6 +773,12 @@ const Q=[
 {a:8,n:8,t:'mcq',q:'Quadratic classifier f(x₁, x₂) = a₀ + a₁x₁ + a₂x₂ + a₃x₁² + a₄x₁x₂ + a₅x₂². How can this be expressed with LP constraints?',o:['Treat 1, x₁, x₂ as fixed features and use only a₀, a₁, a₂ as variables.','Treat x₁², x₁x₂, x₂² as fixed features and use only a₃, a₄, a₅ as variables.','Treat 1, x₁, x₂, x₁², x₁x₂, x₂² as fixed features and use a₀, …, a₅ as variables.','Treat a₀, …, a₅ as fixed coefficients and use 1, x₁, x₂, x₁², x₁x₂, x₂² as variables.'],c:[2],w:'The data values are known numbers; all six coefficients are the unknowns. It is still linear in the a\'s.',k:14},
 {a:8,n:9,t:'msq',q:'Which statements are true about linear regression with L₁ error?',o:['It minimizes the sum of the absolute deviations between predicted and actual values.','It can be formulated as an LP by introducing auxiliary variables for the absolute errors.','It minimizes the sum of the squared deviations.','Its objective is to find a hyperplane passing through the maximum number of data points.'],c:[0,1],w:'L₁ = absolute values, which become an LP with helper variables.',k:14},
 {a:8,n:10,t:'msq',q:'Pick the correct options.',o:['Linear regression with L₂ error can be written as a linear program.','Linear regression with L₁ error can be written as a linear program.','L₁ error is the sum of absolute errors squared.','L₁ error is the sum of absolute errors.'],c:[1,3],w:'L₁ (absolute) gives an LP; L₂ (squares) does not.',k:14},
+/* extra Assignment 1 questions (another version of the assignment) */
+{a:1,n:11,t:'mcq',q:'Look at a linear program in its standard form: max cᵀx s.t. Ax = b, x ≥ 0. What is A?',o:['Vector','Real number','Matrix','Linear equation'],c:[2],w:'c, x and b are lists of numbers (vectors). A is the table of numbers from the constraints, so it is a matrix.',k:0},
+{a:1,n:12,t:'mcq',q:'A feasible solution z for a minimization problem is called optimal if:',o:['cᵀz ≥ cᵀx ∀ feasible x','cᵀz ≤ cᵀx ∀ feasible x','cᵀz > cᵀx ∀ feasible x','cᵀz < cᵀx ∀ feasible x'],c:[1],w:'Minimising means smallest is best, so z’s value must be ≤ every other feasible value. It is ≤ and not <, because a tie is still optimal.',k:0},
+{a:1,n:13,t:'mcq',q:'Look at the following linear program:\nmax 3x + 2y\ns.t. x + y ≤ 3\nx ≤ 2\nx, y ≥ 0.\n\nThe number of vertices in the feasible region is:',o:['3','4','5','6'],c:[1],w:'Corners: (0,0), (2,0), (2,1) where x = 2 meets x + y = 3, and (0,3). That makes 4.',k:1},
+{a:1,n:14,t:'mcq',q:'For the same linear program (max 3x + 2y s.t. x + y ≤ 3, x ≤ 2, x, y ≥ 0), the optimal value is:',o:['6','7','8','9'],c:[2],w:'Plug each corner into 3x + 2y: (0,0) → 0, (2,0) → 6, (2,1) → 6 + 2 = 8, (0,3) → 6. Max = 8.',k:1},
+{a:1,n:15,t:'mcq',q:'Consider the system of linear equations: 3x + 2y = 6 and 6x + 4y = 12. The number of solutions of this system is:',o:['0','1','2','Infinitely many.'],c:[3],w:'The second equation is just the first one ×2, so it is the same line twice. Every point on it works: infinitely many.',k:2},
 /* changed-numbers practice */
 {a:0,n:1,t:'mcq',q:'Feasible region formed by x + y ≤ 6, 2x + 2y ≥ 14, x, y ≥ 0 is',o:['Bounded','Unbounded','Lies in first and second quadrant','Does not exist'],c:[3],w:'2x + 2y ≥ 14 means x + y ≥ 7, which clashes with x + y ≤ 6.',k:1},
 {a:0,n:2,t:'fb',q:'max 3x + 5y\ns.t. y − x ≤ 2, x + y ≤ 4, x, y ≥ 0.\nOptimal value = ___',c:['18'],w:'Corners: (0,0) → 0, (0,2) → 10, (4,0) → 12, and where y = x + 2 meets x + y = 4, which is (1, 3) → 3 + 15 = 18. Max = 18.',k:1},
@@ -895,8 +901,14 @@ a8q10:{q:'Pick the correct options.',o:['Linear regression with L₂ error can b
 };
 Q.forEach(q=>q.id=q.a?('a'+q.a+'q'+q.n):('t'+q.n));
 Q.forEach(q=>{const r=ORIG[q.id];if(!r)return;q.q=r.q;if(r.o){if(q.o&&r.o.length===q.o.length)q.o=r.o;else console.error('option count mismatch',q.id)}});
+/* Type-in questions shown as multiple choice */
+const FBO={a1q7:[['3','4','5','6'],'4'],a1q8:[['6','8','11','12'],'11'],a2q3:[['1','6','7','8'],'7'],a2q8:[['2','3','5','7'],'7'],a2q9:[['3/8','7/4','25/8','−3/8'],'3/8'],a4q9:[['0','5/3','16','18'],'18'],a7q7:[['2','4','5','6'],'4'],a7q9:[['7','9','10','11'],'10'],a8q1:[['1','2','3','4'],'2'],
+t2:[['10','12','16','18'],'18'],t5:[['12','14','16','18'],'16'],t6:[['4','6','10','11'],'10'],t7:[['−2','−1','1','3'],'−1'],t8:[['1','4','5','6'],'5'],t24:[['4','6','8','10'],'8'],t25:[['3','5','7','9'],'3'],t27:[['1','2','3','4'],'2']};
+Q.forEach(q=>{const r=FBO[q.id];if(!r)return;if(q.t!=='fb'){console.error('not fb',q.id);return}q.t='mcq';q.o=r[0];q.c=[r[0].indexOf(r[1])];if(q.c[0]<0)console.error('answer missing',q.id)});
+if(Q.some(q=>q.t==='fb'))console.error('fb left',Q.filter(q=>q.t==='fb').map(q=>q.id));
 const AQ=Q.filter(q=>q.a),TQ=Q.filter(q=>!q.a);
 const K='lpp-kit-v1';
+try{if(!localStorage.getItem('lpp-fresh-2026-12-16')){['lpp-kit-v1','lpp-wrong-v1','lpp-round-v1'].forEach(k=>localStorage.removeItem(k));localStorage.setItem('lpp-fresh-2026-12-16','1')}}catch(e){}
 let P={};try{P=JSON.parse(localStorage.getItem(K))||{}}catch(e){P={}}
 const save=()=>{try{localStorage.setItem(K,JSON.stringify(P))}catch(e){}};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -910,7 +922,7 @@ const $=id=>document.getElementById(id);
 function drawMap(){
  $('map').innerHTML=[1,2,3,4,5,6,7,8].map(a=>`<div class="mrow"><span>A${a}</span><div class="cells">${AQ.filter(q=>q.a===a).map(q=>`<i class="${P[q.id]===1?'r':P[q.id]===0?'w':''}" title="${lab(q)}"></i>`).join('')}</div></div>`).join('');
  const r=AQ.filter(q=>P[q.id]===1).length,w=AQ.filter(q=>P[q.id]===0).length;
- $('count').innerHTML=`<span><b>${r}</b>of 80 right</span><span><b>${w}</b>to fix</span><span><b>${80-r-w}</b>not tried</span>`;
+ $('count').innerHTML=`<span><b>${r}</b>of ${AQ.length} right</span><span><b>${w}</b>to fix</span><span><b>${AQ.length-r-w}</b>not tried</span>`;
 }
 
 const PARTS=[[0,'Start here'],[1,'Part 1 · Solving small LPs'],[4,'Part 2 · Vectors, matrices and sets'],[8,'Part 3 · Simplex, duality and Farkas'],[11,'Part 4 · Games, flows and applications']];
@@ -957,7 +969,7 @@ if('IntersectionObserver' in window){const io=new IntersectionObserver(es=>{es.f
 markCur();
 
 let F='all';
-const filters=[['all','All 80'],...[1,2,3,4,5,6,7,8].map(a=>['a'+a,'A'+a]),['tw','Changed-numbers practice']];
+const filters=[['all','All 85'],...[1,2,3,4,5,6,7,8].map(a=>['a'+a,'A'+a]),['tw','Changed-numbers practice']];
 function drawFil(){$('afil').innerHTML=filters.map(([v,l])=>`<button type="button" class="chip" data-f="${v}" aria-pressed="${F===v}">${l}</button>`).join('')}
 function drawList(){
  const list=F==='all'?AQ:F==='tw'?TQ:AQ.filter(q=>'a'+q.a===F);
