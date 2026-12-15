@@ -213,6 +213,7 @@ table.cct{border-collapse:collapse;width:100%}
 .gm td.sc{font-size:15px;text-align:left;white-space:nowrap}
 .exq{background:rgba(240,181,74,.06);border:1px solid rgba(240,181,74,.35);border-radius:8px;padding:8px 12px;font-size:16px!important;margin:8px 0 4px!important}
 .exq b:first-child{color:var(--sky)}
+button.linkish{background:none;border:0;padding:0 4px;min-height:auto;color:var(--sky);text-decoration:underline;text-underline-offset:3px;font-size:15px}
 .duo{display:flex;flex-wrap:wrap;gap:12px 32px;margin:8px 0 6px}
 .mx caption{caption-side:top;text-align:left;font-weight:700;padding:0 0 6px;font-size:16px}
 td.h1{background:rgba(240,181,74,.24)}td.h2{background:rgba(147,201,159,.24)}td.h3{background:rgba(232,145,138,.24)}
@@ -282,13 +283,17 @@ a{color:var(--sky);text-underline-offset:3px}
    <option value="a1">Assignment 1</option><option value="a2">Assignment 2</option><option value="a3">Assignment 3</option><option value="a4">Assignment 4</option>
    <option value="a5">Assignment 5</option><option value="a6">Assignment 6</option><option value="a7">Assignment 7</option><option value="a8">Assignment 8</option>
    <option value="twist">Changed-numbers practice (28)</option>
-   <option value="wrong">Only ones I got wrong</option>
+   <option value="wrong">My mistakes (every question I ever got wrong)</option>
   </select>
   <label class="tog"><input type="checkbox" id="shuf" checked> Shuffle options</label>
   <button id="reset" type="button">Reset my progress</button>
  </div>
+ <p class="soft" style="font-size:16px">Tap an answer and it is marked straight away. Right answers move on by themselves; a wrong one comes back 3 questions later until you get it right.</p>
  <p class="score" id="score"></p>
  <div id="qbox" class="card"></div>
+ <h2 style="margin-top:40px">My mistakes</h2>
+ <p class="soft" id="mstat"></p>
+ <ul class="rapid" id="mistakes"></ul>
 </div></section>
 
 <section class="band" data-v="rapid"><div class="wrap">
@@ -861,7 +866,7 @@ function drawFil(){$('afil').innerHTML=filters.map(([v,l])=>`<button type="butto
 function drawList(){
  const list=F==='all'?AQ:F==='tw'?TQ:AQ.filter(q=>'a'+q.a===F);
  const hide=$('hide').checked;
- $('alist').innerHTML=list.map(q=>`<article class="card${hide?' hid':''}" data-id="${q.id}"><div class="qh"><span>${lab(q)}</span><span>${kind[q.t]}</span></div><div class="qt">${esc(q.q)}</div>${mx(q.m)}${q.t==='fb'?'':`<ol class="opts">${q.o.map((o,i)=>`<li class="${q.c.includes(i)?'ok':''}"><span>${L[i]}.</span><span>${esc(o)}</span></li>`).join('')}</ol>`}<div class="reveal">Tap to show the answer</div><div class="ans"><p><b>Answer: ${esc(q.t==='fb'?q.c[0]:q.c.map(i=>L[i]).join(', '))}</b>. ${esc(q.w)}</p>${q.x?`<p class="warn">${esc(q.x)}</p>`:''}${trickTag(q)}</div></article>`).join('');
+ $('alist').innerHTML=list.map(q=>`<article class="card${hide?' hid':''}" data-id="${q.id}"><div class="qh"><span>${kind[q.t]}</span></div><div class="qt">${esc(q.q)}</div>${mx(q.m)}${q.t==='fb'?'':`<ol class="opts">${q.o.map((o,i)=>`<li class="${q.c.includes(i)?'ok':''}"><span>${L[i]}.</span><span>${esc(o)}</span></li>`).join('')}</ol>`}<div class="reveal">Tap to show the answer</div><div class="ans"><p><b>Answer: ${esc(q.t==='fb'?q.c[0]:q.c.map(i=>L[i]).join(', '))}</b>. ${esc(q.w)}</p>${q.x?`<p class="warn">${esc(q.x)}</p>`:''}${trickTag(q)}</div></article>`).join('');
 }
 $('afil').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(!b)return;F=b.dataset.f;drawFil();drawList()});
 $('hide').addEventListener('change',drawList);
@@ -869,18 +874,21 @@ $('alist').addEventListener('click',e=>{const c=e.target.closest('.card.hid');if
 
 let cur='';
 $('mlist').innerHTML=LS.map(t=>`<h3>${t.n}. ${esc(t.t)}</h3><p class="hook">${MEM[t.n].h}</p>${memCards(t.n)}`).join('');
-$('rlist').innerHTML=AQ.map(q=>{const h=q.a!==cur?`<h3>Assignment ${q.a}</h3>`:'';cur=q.a;return h+`<li><span class="lab">A${q.a} Q${q.n}${q.k?' · lesson '+q.k:''}</span>${esc(q.q.replace(/\n/g,' · '))} →<b>${esc(ansText(q))}</b></li>`}).join('');
+$('rlist').innerHTML=AQ.map(q=>`<li>${esc(q.q.replace(/\n/g,' · '))} → <b>${esc(ansText(q))}</b></li>`).join('');
 
-const S={order:[],i:0,sel:new Set(),done:false,right:0,seen:0,perm:[]};
+const WK='lpp-wrong-v1';let W={};try{W=JSON.parse(localStorage.getItem(WK))||{}}catch(e){W={}}
+const saveW=()=>{try{localStorage.setItem(WK,JSON.stringify(W))}catch(e){}};
+const S={order:[],i:0,sel:new Set(),done:false,right:0,seen:0,perm:[],timer:0};
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 function build(){
  const p=$('pool').value;
- let l=p==='all'?AQ:p==='twist'?TQ:p==='todo'?AQ.filter(q=>P[q.id]!==1):p==='wrong'?Q.filter(q=>P[q.id]===0):AQ.filter(q=>'a'+q.a===p);
+ let l=p==='all'?AQ:p==='twist'?TQ:p==='todo'?AQ.filter(q=>P[q.id]!==1):p==='wrong'?Q.filter(q=>W[q.id]>0):AQ.filter(q=>'a'+q.a===p);
  Object.assign(S,{order:shuffle(l.map(q=>q.id)),i:0,right:0,seen:0});
  next(0);
 }
 function next(step){
- S.i+=step;S.sel=new Set();S.done=false;
+ clearTimeout(S.timer);
+ S.i+=step;S.sel=new Set();S.done=false;S.ok=false;
  const q=Q.find(x=>x.id===S.order[S.i]);
  if(q&&q.o){const fixed=q.o.some(o=>/above|^both|^none|^true|^false/i.test(o));S.perm=$('shuf').checked&&!fixed?shuffle(q.o.map((_,i)=>i)):q.o.map((_,i)=>i)}
  drawQ();
@@ -891,45 +899,64 @@ function drawQ(){
  const q=Q.find(x=>x.id===S.order[S.i]);
  if(!q){
   const empty=!S.order.length;
-  $('qbox').innerHTML=`<h3>${empty?'Nothing here.':'Round finished: '+S.right+' of '+S.seen+' right.'}</h3><p class="soft">${empty?'This set is empty. If you picked "Not right yet" or "Only ones I got wrong", that means you have them all right.':'Run "Not right yet" until it is empty, then try the changed-numbers practice.'}</p><div class="bar"><button class="pri" type="button" data-act="again">Go again</button></div>`;
+  $('qbox').innerHTML=`<h3>${empty?'Nothing here.':'Round finished: '+S.right+' of '+S.seen+' answers right.'}</h3><p class="soft">${empty?'This set is empty. If you picked “Not right yet” or “My mistakes”, there is nothing left in it.':'Every question in this round has now been answered right at least once. Go again later (spacing helps), or drill “My mistakes”.'}</p><div class="bar"><button class="pri" type="button" data-act="again">Go again</button></div>`;
   return;
  }
  let body='';
- if(q.t==='fb'){body=`<div class="bar"><input type="text" id="fbin" inputmode="text" autocomplete="off" aria-label="Your answer" ${S.done?'disabled':''}><button class="pri" type="button" data-act="check" ${S.done?'disabled':''}>Check</button></div>`}
+ if(q.t==='fb'){body=`<div class="bar"><input type="text" id="fbin" inputmode="text" autocomplete="off" aria-label="Your answer" ${S.done?'disabled':''}>${S.done?'':'<button type="button" data-act="idk">I don’t know</button>'}</div>${S.done?'':'<p class="soft" style="font-size:15px">It is marked as soon as you type the right answer. Press Enter to submit anything else.</p>'}`}
  else{
   body=`<div class="opts">${S.perm.map((oi,di)=>{let cls='';if(S.done){if(q.c.includes(oi))cls='ok';else if(S.sel.has(oi))cls='bad'}return `<button type="button" data-o="${oi}" class="${cls}" aria-pressed="${S.sel.has(oi)}" ${S.done?'disabled':''}><span>${L[di]}.</span><span>${esc(q.o[oi])}</span></button>`}).join('')}</div>`;
-  if(q.t==='msq'&&!S.done)body+=`<button class="pri" type="button" data-act="check">Check</button>`;
+  if(q.t==='msq'&&!S.done&&S.sel.size)body+=`<p class="soft" style="font-size:15px">Keep tapping the other right ones. <button type="button" class="linkish" data-act="check">That’s my full answer</button></p>`;
  }
  let fb='';
  if(S.done){
-  const ok=P[q.id]===1;
-  fb=`<div class="fb"><h3 class="${ok?'y':'n'}">${ok?'Correct':'Not quite'}</h3><p>Answer: <b>${esc(ansText(q))}</b></p><p>${esc(q.w)}</p>${q.x?`<p class="warn">${esc(q.x)}</p>`:''}${trickTag(q)}<div class="bar" style="margin:10px 0 0"><button class="pri" type="button" data-act="next">Next question</button></div></div>`;
+  const ok=S.ok;
+  fb=`<div class="fb"><h3 class="${ok?'y':'n'}">${ok?'Correct':'Not quite: this one will come back in a few questions'}</h3><p>Answer: <b>${esc(ansText(q))}</b></p><p>${esc(q.w)}</p>${q.x?`<p class="warn">${esc(q.x)}</p>`:''}${trickTag(q)}<div class="bar" style="margin:10px 0 0"><button class="pri" type="button" data-act="next">${ok?'Next (moving on…)':'Next question'}</button></div></div>`;
  }
- $('qbox').innerHTML=`<div class="qh"><span>${lab(q)}</span><span>${kind[q.t]}</span></div><div class="qt">${esc(q.q)}</div>${mx(q.m)}${body}${fb}`;
+ $('qbox').innerHTML=`<div class="qh"><span>${kind[q.t]}</span></div><div class="qt">${esc(q.q)}</div>${mx(q.m)}${body}${fb}`;
  if(q.t==='fb'&&!S.done){const i=$('fbin');i.value=S.typed||'';i.focus({preventScroll:true})}
  if(S.done)$('qbox').querySelector('[data-act=next]').focus({preventScroll:true});
 }
 const norm=s=>String(s).toLowerCase().replace(/\s+/g,'').replace(/−/g,'-');
+function finish(q,ok){
+ S.done=true;S.ok=ok;S.seen++;S.typed='';
+ if(ok){S.right++;P[q.id]=1}
+ else{P[q.id]=0;W[q.id]=(W[q.id]||0)+1;saveW();S.order.splice(Math.min(S.i+4,S.order.length),0,q.id)}
+ save();drawMap();drawMistakes();drawQ();
+ if(ok)S.timer=setTimeout(()=>next(1),1300);
+}
 function check(){
  const q=Q.find(x=>x.id===S.order[S.i]);if(!q||S.done)return;
- let ok;
- if(q.t==='fb'){const v=norm($('fbin').value);if(!v)return;ok=q.c.some(a=>norm(a)===v)}
- else{if(!S.sel.size)return;ok=S.sel.size===q.c.length&&q.c.every(i=>S.sel.has(i))}
- S.done=true;S.seen++;if(ok)S.right++;P[q.id]=ok?1:0;save();drawMap();drawQ();
+ if(q.t==='fb'){const v=norm($('fbin').value);if(!v)return;finish(q,q.c.some(a=>norm(a)===v))}
+ else{if(!S.sel.size)return;finish(q,S.sel.size===q.c.length&&q.c.every(i=>S.sel.has(i)))}
 }
 $('qbox').addEventListener('click',e=>{
  const b=e.target.closest('button');if(!b||b.disabled)return;
  const q=Q.find(x=>x.id===S.order[S.i]);
- if(b.dataset.o!==undefined&&q){const o=+b.dataset.o;if(q.t==='mcq'){S.sel=new Set([o]);check()}else{S.sel.has(o)?S.sel.delete(o):S.sel.add(o);drawQ()}return}
+ if(b.dataset.o!==undefined&&q&&!S.done){const o=+b.dataset.o;
+  if(q.t==='mcq'){S.sel=new Set([o]);check();return}
+  if(S.sel.has(o)){S.sel.delete(o);drawQ();return}
+  S.sel.add(o);
+  if(!q.c.includes(o)){finish(q,false);return}
+  if(q.c.every(i=>S.sel.has(i))){finish(q,true);return}
+  drawQ();return}
  const a=b.dataset.act;
- if(a==='check')check();else if(a==='next')next(1);else if(a==='again')build();
+ if(a==='check')check();else if(a==='idk'&&q)finish(q,false);else if(a==='next')next(1);else if(a==='again')build();
 });
+$('qbox').addEventListener('input',e=>{if(e.target.id!=='fbin')return;S.typed=e.target.value;const q=Q.find(x=>x.id===S.order[S.i]);if(q&&!S.done&&q.c.some(a=>norm(a)===norm(e.target.value)))finish(q,true)});
 $('qbox').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='fbin')check()});
 $('pool').addEventListener('change',build);
 $('shuf').addEventListener('change',()=>next(0));
+function drawMistakes(){
+ const l=Q.filter(q=>W[q.id]>0).sort((a,b)=>W[b.id]-W[a.id]);
+ const fixed=l.filter(q=>P[q.id]===1).length;
+ $('mstat').textContent=l.length?`${l.length} question${l.length>1?'s':''} you have got wrong at least once · ${fixed} of them right now on your latest try. Worst first.`:'No mistakes yet. Every question you get wrong will be listed here with its answer.';
+ $('mistakes').innerHTML=l.map(q=>`<li><span class="lab">wrong ${W[q.id]}× · latest try: ${P[q.id]===1?'<span style="color:var(--ok)">right</span>':'<span style="color:var(--pink)">wrong</span>'}</span>${esc(q.q.replace(/\n/g,' · '))} → <b>${esc(ansText(q))}</b></li>`).join('');
+}
+drawMistakes();
 $('reset').addEventListener('click',()=>{
  const b=$('reset');
- if(b.dataset.sure){P={};save();drawMap();build();b.textContent='Reset my progress';delete b.dataset.sure}
+ if(b.dataset.sure){P={};W={};save();saveW();drawMap();drawMistakes();build();b.textContent='Reset my progress';delete b.dataset.sure}
  else{b.dataset.sure='1';b.textContent='Tap again to erase all progress';setTimeout(()=>{b.textContent='Reset my progress';delete b.dataset.sure},4000)}
 });
 
