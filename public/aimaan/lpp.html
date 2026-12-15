@@ -146,6 +146,7 @@ button.chip[aria-pressed=true]{background:var(--sky);color:var(--onacc);border-c
 label.tog{display:flex;gap:8px;align-items:center;min-height:44px;padding:0 6px;cursor:pointer}
 label.tog input{width:20px;height:20px;accent-color:var(--sky)}
 .qh{font-size:15px;color:var(--soft);margin-bottom:6px;display:flex;flex-wrap:wrap;gap:4px 12px}
+.wbef{color:var(--pink);font-size:15px;font-weight:600;margin:0 0 8px}
 .qt{font-size:19px;margin-bottom:12px;white-space:pre-line}
 .opts{display:grid;gap:8px;list-style:none;padding:0;margin:0 0 10px}
 .opts li{border:1px solid var(--line);border-radius:8px;padding:9px 12px;display:grid;grid-template-columns:1.6em minmax(0,1fr);gap:6px}
@@ -975,6 +976,9 @@ const WK='lpp-wrong-v1';let W={};try{W=JSON.parse(localStorage.getItem(WK))||{}}
 const saveW=()=>{try{localStorage.setItem(WK,JSON.stringify(W))}catch(e){}};
 Object.keys(P).forEach(id=>{if(P[id]===0&&!W[id])W[id]=1});saveW();
 const RS={ids:[],st:{}};
+const RK2='lpp-round-v1';
+function saveRound(){try{const st={};RS.ids.forEach(id=>{const x=RS.st[id];st[id]={s:[...x.sel],d:x.done,k:x.ok,t:x.typed,p:x.perm}});localStorage.setItem(RK2,JSON.stringify({pool:$('pool').value,ids:RS.ids,st}))}catch(e){}}
+function loadRound(){try{const r=JSON.parse(localStorage.getItem(RK2));if(!r||!r.ids||!r.ids.length||!r.ids.every(id=>QQ(id)&&r.st[id]))return false;if(r.pool&&[...$('pool').options].some(o=>o.value===r.pool))$('pool').value=r.pool;RS.ids=r.ids;RS.st={};r.ids.forEach(id=>{const x=r.st[id],q=QQ(id);const good=q.o?(Array.isArray(x.p)&&x.p.length===q.o.length):true;RS.st[id]=good?{sel:new Set(x.s||[]),done:!!x.d,ok:!!x.k,typed:x.t||'',perm:x.p||[]}:makeSt(q)});drawAll();return true}catch(e){return false}}
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const QQ=id=>Q.find(q=>q.id===id);
 function makeSt(q){const fixed=q.o&&q.o.some(o=>/above|^both|^none|^true|^false/i.test(o));return {sel:new Set(),done:false,ok:false,typed:'',perm:q.o?($('shuf').checked&&!fixed?shuffle(q.o.map((_,i)=>i)):q.o.map((_,i)=>i)):[]}}
@@ -982,7 +986,7 @@ function build(ids){
  const p=$('pool').value;
  const l=ids?ids.map(QQ):(p==='all'?AQ:p==='twist'?TQ:p==='todo'?AQ.filter(q=>P[q.id]!==1):p==='wrong'?Q.filter(q=>W[q.id]>0):AQ.filter(q=>'a'+q.a===p));
  RS.ids=shuffle(l.map(q=>q.id));RS.st={};RS.ids.forEach(id=>RS.st[id]=makeSt(QQ(id)));
- drawAll();
+ drawAll();saveRound();
 }
 function cardHTML(q,i){
  const st=RS.st[q.id];let body='';
@@ -992,14 +996,16 @@ function cardHTML(q,i){
   if(q.t==='msq'&&!st.done&&st.sel.size)body+=`<p class="soft" style="font-size:15px">Keep tapping the other right ones. <button type="button" class="linkish" data-act="check">That’s my full answer</button></p>`;
  }
  const fb=st.done?`<div class="fb"><h3 class="${st.ok?'y':'n'}">${st.ok?'Correct':'Not quite'}</h3><p>Answer: <b>${esc(ansText(q))}</b></p><p>${esc(q.w)}</p>${q.x?`<p class="warn">${esc(q.x)}</p>`:''}${trickTag(q)}</div>`:'';
- return `<div class="qc card${st.done?(st.ok?' isok':' isbad'):''}" data-id="${q.id}"><div class="qh"><span>${i+1} of ${RS.ids.length}</span><span>${kind[q.t]}</span></div><div class="qt">${esc(q.q)}</div>${mx(q.m)}${body}${fb}</div>`;
+ const wb=(W[q.id]||0)-(st.done&&!st.ok?1:0);
+ return `<div class="qc card${st.done?(st.ok?' isok':' isbad'):''}" data-id="${q.id}"><div class="qh"><span>${i+1} of ${RS.ids.length}</span><span>${kind[q.t]}</span></div>${wb>0?`<p class="wbef">You got this wrong ${wb===1?'once':wb+' times'} before. Careful.</p>`:''}<div class="qt">${esc(q.q)}</div>${mx(q.m)}${body}${fb}</div>`;
 }
 function drawAll(){
  $('qbox').innerHTML=RS.ids.length?RS.ids.map((id,i)=>cardHTML(QQ(id),i)).join('')+'<div id="qend"></div>':'<p class="soft">Nothing in this set. If you picked “Not right yet” or “My mistakes”, there is nothing left in it.</p><div id="qend"></div>';
  drawScore();drawEnd();
 }
 function redraw(id){const el=$('qbox').querySelector(`.qc[data-id="${id}"]`);if(el)el.outerHTML=cardHTML(QQ(id),RS.ids.indexOf(id));drawScore();drawEnd()}
-function drawScore(){const v=RS.ids.map(id=>RS.st[id]);const d=v.filter(x=>x.done).length,r=v.filter(x=>x.ok).length;$('score').textContent=`${d} of ${RS.ids.length} answered · ${r} right · ${d-r} wrong`}
+function drawScore(){const v=RS.ids.map(id=>RS.st[id]);const d=v.filter(x=>x.done).length,r=v.filter(x=>x.ok).length;$('score').innerHTML=`${d} of ${RS.ids.length} answered · ${r} right · ${d-r} wrong${d<RS.ids.length?' · <button type="button" class="linkish" id="nextq">Next unanswered ↓</button>':''}`}
+$('score').addEventListener('click',e=>{if(!e.target.closest('#nextq'))return;const id=RS.ids.find(i=>!RS.st[i].done);const el=id&&$('qbox').querySelector(`.qc[data-id="${id}"]`);if(el)el.scrollIntoView({block:'start',behavior:'smooth'})});
 function drawEnd(){
  const wrong=RS.ids.filter(id=>RS.st[id].done&&!RS.st[id].ok),left=RS.ids.filter(id=>!RS.st[id].done).length;
  if(!$('qend'))return;
@@ -1009,7 +1015,7 @@ const norm=s=>String(s).toLowerCase().replace(/\s+/g,'').replace(/−/g,'-');
 function finish(id,ok){
  const st=RS.st[id];if(st.done)return;st.done=true;st.ok=ok;
  if(ok)P[id]=1;else{P[id]=0;W[id]=(W[id]||0)+1;saveW()}
- save();drawMap();drawMistakes();redraw(id);
+ save();drawMap();drawMistakes();redraw(id);saveRound();
 }
 function check(id){
  const q=QQ(id),st=RS.st[id];if(!q||st.done)return;
@@ -1024,14 +1030,14 @@ $('qbox').addEventListener('click',e=>{
  const card=b.closest('.qc');if(!card)return;const id=card.dataset.id,q=QQ(id),st=RS.st[id];
  if(b.dataset.o!==undefined&&!st.done){const o=+b.dataset.o;
   if(q.t==='mcq'){st.sel=new Set([o]);check(id);return}
-  if(st.sel.has(o)){st.sel.delete(o);redraw(id);return}
+  if(st.sel.has(o)){st.sel.delete(o);redraw(id);saveRound();return}
   st.sel.add(o);
   if(!q.c.includes(o)){finish(id,false);return}
   if(q.c.every(i=>st.sel.has(i))){finish(id,true);return}
-  redraw(id);return}
+  redraw(id);saveRound();return}
  if(a==='check')check(id);else if(a==='idk')finish(id,false);
 });
-$('qbox').addEventListener('input',e=>{if(!e.target.classList.contains('fbin'))return;const id=e.target.dataset.id,q=QQ(id),st=RS.st[id];st.typed=e.target.value;if(!st.done&&q.c.some(a=>norm(a)===norm(st.typed)))finish(id,true)});
+$('qbox').addEventListener('input',e=>{if(!e.target.classList.contains('fbin'))return;const id=e.target.dataset.id,q=QQ(id),st=RS.st[id];st.typed=e.target.value;saveRound();if(!st.done&&q.c.some(a=>norm(a)===norm(st.typed)))finish(id,true)});
 $('qbox').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.classList.contains('fbin'))check(e.target.dataset.id)});
 $('pool').addEventListener('change',()=>build());
 $('shuf').addEventListener('change',()=>build());
@@ -1059,7 +1065,7 @@ function route(){
  else if(views.includes(h)){document.querySelector('nav').scrollIntoView()}
 }
 addEventListener('hashchange',route);
-drawMap();drawFil();drawList();build();route();
+drawMap();drawFil();drawList();if(!loadRound())build();route();
 }
 </script>
 </body>
