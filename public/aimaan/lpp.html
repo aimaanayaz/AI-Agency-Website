@@ -878,6 +878,7 @@ $('rlist').innerHTML=AQ.map(q=>`<li>${esc(q.q.replace(/\n/g,' · '))} → <b>${e
 
 const WK='lpp-wrong-v1';let W={};try{W=JSON.parse(localStorage.getItem(WK))||{}}catch(e){W={}}
 const saveW=()=>{try{localStorage.setItem(WK,JSON.stringify(W))}catch(e){}};
+Object.keys(P).forEach(id=>{if(P[id]===0&&!W[id])W[id]=1});saveW();
 const S={order:[],i:0,sel:new Set(),done:false,right:0,seen:0,perm:[],timer:0};
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 function build(){
