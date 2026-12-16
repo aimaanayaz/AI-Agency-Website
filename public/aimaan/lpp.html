@@ -139,6 +139,9 @@ table.voc{border-collapse:collapse;width:100%;margin:4px 0 18px}
 .ex{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 12px;margin:8px 0;font-size:16px}
 /* Controls */
 .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:16px}
+.sets{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 14px}
+.sets button{min-height:52px;font-size:17px}
+.sets button[aria-pressed="true"]{background:var(--sky);color:var(--onacc);border-color:var(--sky)}
 button,select{font:inherit;font-size:16px;font-weight:600;color:var(--ink);background:#26231f;border:1px solid var(--line);border-radius:8px;min-height:44px;padding:8px 14px;cursor:pointer}
 button:hover,select:hover{border-color:#4a453d}
 button.pri{background:var(--sky);color:var(--onacc);border-color:var(--sky)}
@@ -281,8 +284,9 @@ a{color:var(--sky);text-underline-offset:3px}
 
 <section class="band" data-v="quiz"><div class="wrap">
  <h2>Quiz me</h2>
+ <div class="sets" id="sets"><button type="button" data-pool="wrong" aria-pressed="false">Got wrong</button><button type="button" data-pool="doneset" aria-pressed="false">Done last night</button></div>
  <div class="bar">
-  <select id="pool" aria-label="Which questions">
+  <select id="pool" aria-label="Which questions" hidden>
    <option value="todo">Not right yet (start here)</option>
    <option value="all">All 85 assignment questions</option>
    <option value="a1">Assignment 1</option><option value="a2">Assignment 2</option><option value="a3">Assignment 3</option><option value="a4">Assignment 4</option>
@@ -296,7 +300,7 @@ a{color:var(--sky);text-underline-offset:3px}
   <button id="syncbtn" type="button"></button>
  </div>
  <p class="soft" id="syncmsg" style="font-size:16px" hidden></p>
- <p class="soft" style="font-size:16px">All the questions are in one column, shuffled. Tap an answer and it is marked straight away. At the bottom, retry the ones you got wrong until they are all right.</p>
+ <p class="soft" style="font-size:16px">Each section keeps its own progress, so you can switch between them. All the questions are in one column, shuffled. Tap an answer and it is marked straight away. At the bottom, retry the ones you got wrong until they are all right.</p>
  <p class="score" id="score"></p>
  <div id="qbox"></div>
  <h2 style="margin-top:40px">My mistakes</h2>
@@ -318,7 +322,7 @@ a{color:var(--sky);text-underline-offset:3px}
 /* Copy progress between localhost and the live site: the other page opens with the data in the #sync= part of the link (never sent to any server) */
 const SYNC_LIVE='https://zaid.agency/aimaan/lpp',SYNC_LOCAL='http://127.0.0.1:8765/index.html',ONLIVE=/zaid\.agency$/.test(location.hostname);
 let SYNCED=0;
-try{if(location.hash.startsWith('#sync=')){const d=JSON.parse(decodeURIComponent(escape(atob(location.hash.slice(6)))));['lpp-kit-v1','lpp-wrong-v1','lpp-round-v1','lpp-learned-v1'].forEach(k=>localStorage.removeItem(k));Object.keys(d).forEach(k=>{if(/^lpp-/.test(k))localStorage.setItem(k,d[k])});localStorage.setItem('lpp-fresh-2026-12-16','1');SYNCED=1;history.replaceState(null,'',location.pathname+'#quiz')}}catch(e){SYNCED=-1}
+try{if(location.hash.startsWith('#sync=')){const d=JSON.parse(decodeURIComponent(escape(atob(location.hash.slice(6)))));Object.keys(localStorage).filter(k=>/^lpp-(kit|wrong|round|learned|pool)/.test(k)).forEach(k=>localStorage.removeItem(k));Object.keys(d).forEach(k=>{if(/^lpp-/.test(k))localStorage.setItem(k,d[k])});localStorage.setItem('lpp-fresh-2026-12-16','1');SYNCED=1;history.replaceState(null,'',location.pathname+'#quiz')}}catch(e){SYNCED=-1}
 {
 const L='ABCDEF';
 const RK='lpp-read-v1';let RD={f:'atk',z:1};try{RD=Object.assign(RD,JSON.parse(localStorage.getItem(RK))||{})}catch(e){}
@@ -999,8 +1003,8 @@ const saveW=()=>{try{localStorage.setItem(WK,JSON.stringify(W))}catch(e){}};
 Object.keys(P).forEach(id=>{if(P[id]===0&&!W[id])W[id]=1});saveW();
 const RS={ids:[],st:{}};
 const RK2='lpp-round-v1';
-function saveRound(){try{const st={};RS.ids.forEach(id=>{const x=RS.st[id];st[id]={s:[...x.sel],d:x.done,k:x.ok,t:x.typed,p:x.perm}});localStorage.setItem(RK2,JSON.stringify({pool:$('pool').value,ids:RS.ids,st}))}catch(e){}}
-function loadRound(){try{const r=JSON.parse(localStorage.getItem(RK2));if(!r||!r.ids||!r.ids.length||!r.ids.every(id=>QQ(id)&&r.st[id]))return false;if(r.pool&&[...$('pool').options].some(o=>o.value===r.pool))$('pool').value=r.pool;RS.ids=r.ids;RS.st={};r.ids.forEach(id=>{const x=r.st[id],q=QQ(id);const good=q.o?(Array.isArray(x.p)&&x.p.length===q.o.length):true;RS.st[id]=good?{sel:new Set(x.s||[]),done:!!x.d,ok:!!x.k,typed:x.t||'',perm:x.p||[]}:makeSt(q)});drawAll();return true}catch(e){return false}}
+function saveRound(){try{const st={};RS.ids.forEach(id=>{const x=RS.st[id];st[id]={s:[...x.sel],d:x.done,k:x.ok,t:x.typed,p:x.perm}});localStorage.setItem(RK2+':'+$('pool').value,JSON.stringify({pool:$('pool').value,ids:RS.ids,st}));localStorage.setItem('lpp-pool-v1',$('pool').value)}catch(e){}}
+function loadRound(){try{const p=$('pool').value;let r=JSON.parse(localStorage.getItem(RK2+':'+p));if(!r){const o=JSON.parse(localStorage.getItem(RK2));if(o&&o.pool===p)r=o}if(!r||!r.ids||!r.ids.length||!r.ids.every(id=>QQ(id)&&r.st[id]))return false;RS.ids=r.ids;RS.st={};r.ids.forEach(id=>{const x=r.st[id],q=QQ(id);const good=q.o?(Array.isArray(x.p)&&x.p.length===q.o.length):true;RS.st[id]=good?{sel:new Set(x.s||[]),done:!!x.d,ok:!!x.k,typed:x.t||'',perm:x.p||[]}:makeSt(q)});drawAll();return true}catch(e){return false}}
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const QQ=id=>Q.find(q=>q.id===id);
 function makeSt(q){const fixed=q.o&&q.o.some(o=>/above|^both|^none|^true|^false/i.test(o));return {sel:new Set(),done:false,ok:false,typed:'',perm:q.o?($('shuf').checked&&!fixed?shuffle(q.o.map((_,i)=>i)):q.o.map((_,i)=>i)):[]}}
@@ -1037,7 +1041,7 @@ const norm=s=>String(s).toLowerCase().replace(/\s+/g,'').replace(/−/g,'-');
 function finish(id,ok){
  const st=RS.st[id];if(st.done)return;st.done=true;st.ok=ok;
  if(ok)P[id]=1;else{P[id]=0;W[id]=(W[id]||0)+1;saveW()}
- save();drawMap();drawMistakes();redraw(id);saveRound();
+ save();drawMap();drawMistakes();redraw(id);saveRound();drawSets();
 }
 function check(id){
  const q=QQ(id),st=RS.st[id];if(!q||st.done)return;
@@ -1061,7 +1065,9 @@ $('qbox').addEventListener('click',e=>{
 });
 $('qbox').addEventListener('input',e=>{if(!e.target.classList.contains('fbin'))return;const id=e.target.dataset.id,q=QQ(id),st=RS.st[id];st.typed=e.target.value;saveRound();if(!st.done&&q.c.some(a=>norm(a)===norm(st.typed)))finish(id,true)});
 $('qbox').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.classList.contains('fbin'))check(e.target.dataset.id)});
-$('pool').addEventListener('change',()=>build());
+function drawSets(){const nw=Q.filter(q=>W[q.id]>0).length;$('sets').querySelectorAll('button').forEach(b=>{b.setAttribute('aria-pressed',b.dataset.pool===$('pool').value);b.textContent=b.dataset.pool==='wrong'?`Got wrong (${nw})`:`Done last night (${DS.length})`})}
+$('sets').addEventListener('click',e=>{const b=e.target.closest('[data-pool]');if(!b||b.dataset.pool===$('pool').value)return;$('pool').value=b.dataset.pool;if(!loadRound())build();localStorage.setItem('lpp-pool-v1',$('pool').value);drawSets()});
+$('pool').addEventListener('change',()=>{if(!loadRound())build();drawSets()});
 $('shuf').addEventListener('change',()=>build());
 function drawMistakes(){
  const l=Q.filter(q=>W[q.id]>0).sort((a,b)=>W[b.id]-W[a.id]);
@@ -1072,7 +1078,7 @@ function drawMistakes(){
 drawMistakes();
 $('reset').addEventListener('click',()=>{
  const b=$('reset');
- if(b.dataset.sure){P={};W={};save();saveW();drawMap();drawMistakes();build();b.textContent='Reset my progress';delete b.dataset.sure}
+ if(b.dataset.sure){P={};W={};save();saveW();Object.keys(localStorage).filter(k=>k.startsWith('lpp-round-v1')).forEach(k=>localStorage.removeItem(k));drawMap();drawMistakes();build();b.textContent='Reset my progress';delete b.dataset.sure}
  else{b.dataset.sure='1';b.textContent='Tap again to erase all progress';setTimeout(()=>{b.textContent='Reset my progress';delete b.dataset.sure},4000)}
 });
 
@@ -1087,8 +1093,9 @@ function route(){
  else if(views.includes(h)){document.querySelector('nav').scrollIntoView()}
 }
 addEventListener('hashchange',route);
-drawMap();drawFil();drawList();if(!loadRound())build();route();
-$('donesetopt').textContent=`Questions done earlier (${DS.length})`;
+{const lp=localStorage.getItem('lpp-pool-v1');$('pool').value=lp==='doneset'?'doneset':'wrong'}
+drawMap();drawFil();drawList();if(!loadRound())build();drawSets();route();
+$('donesetopt').textContent=`Done last night (${DS.length})`;
 $('syncbtn').textContent=ONLIVE?'Copy my progress to localhost':'Copy my progress to the live site';
 $('syncbtn').addEventListener('click',()=>{const d={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(/^lpp-/.test(k)&&k!=='lpp-fresh-2026-12-16')d[k]=localStorage.getItem(k)}window.open((ONLIVE?SYNC_LOCAL:SYNC_LIVE)+'#sync='+btoa(unescape(encodeURIComponent(JSON.stringify(d)))),'_blank')});
 if(SYNCED){$('syncmsg').hidden=false;$('syncmsg').textContent=SYNCED>0?'Progress copied over. Everything from the other page is here now.':'Could not copy the progress. Go back and tap the copy button again.'}
