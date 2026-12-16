@@ -292,7 +292,9 @@ a{color:var(--sky);text-underline-offset:3px}
   </select>
   <label class="tog"><input type="checkbox" id="shuf" checked> Shuffle options</label>
   <button id="reset" type="button">Reset my progress</button>
+  <button id="syncbtn" type="button"></button>
  </div>
+ <p class="soft" id="syncmsg" style="font-size:16px" hidden></p>
  <p class="soft" style="font-size:16px">All the questions are in one column, shuffled. Tap an answer and it is marked straight away. At the bottom, retry the ones you got wrong until they are all right.</p>
  <p class="score" id="score"></p>
  <div id="qbox"></div>
@@ -312,6 +314,10 @@ a{color:var(--sky);text-underline-offset:3px}
 </main>
 
 <script>
+/* Copy progress between localhost and the live site: the other page opens with the data in the #sync= part of the link (never sent to any server) */
+const SYNC_LIVE='https://zaid.agency/aimaan/lpp',SYNC_LOCAL='http://127.0.0.1:8765/index.html',ONLIVE=/zaid\.agency$/.test(location.hostname);
+let SYNCED=0;
+try{if(location.hash.startsWith('#sync=')){const d=JSON.parse(decodeURIComponent(escape(atob(location.hash.slice(6)))));['lpp-kit-v1','lpp-wrong-v1','lpp-round-v1','lpp-learned-v1'].forEach(k=>localStorage.removeItem(k));Object.keys(d).forEach(k=>{if(/^lpp-/.test(k))localStorage.setItem(k,d[k])});localStorage.setItem('lpp-fresh-2026-12-16','1');SYNCED=1;history.replaceState(null,'',location.pathname+'#quiz')}}catch(e){SYNCED=-1}
 {
 const L='ABCDEF';
 const RK='lpp-read-v1';let RD={f:'atk',z:1};try{RD=Object.assign(RD,JSON.parse(localStorage.getItem(RK))||{})}catch(e){}
@@ -1078,6 +1084,10 @@ function route(){
 }
 addEventListener('hashchange',route);
 drawMap();drawFil();drawList();if(!loadRound())build();route();
+$('syncbtn').textContent=ONLIVE?'Copy my progress to localhost':'Copy my progress to the live site';
+$('syncbtn').addEventListener('click',()=>{const d={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(/^lpp-/.test(k)&&k!=='lpp-fresh-2026-12-16')d[k]=localStorage.getItem(k)}window.open((ONLIVE?SYNC_LOCAL:SYNC_LIVE)+'#sync='+btoa(unescape(encodeURIComponent(JSON.stringify(d)))),'_blank')});
+if(SYNCED){$('syncmsg').hidden=false;$('syncmsg').textContent=SYNCED>0?'Progress copied over. Everything from the other page is here now.':'Could not copy the progress. Go back and tap the copy button again.'}
+
 }
 </script>
 </body>
