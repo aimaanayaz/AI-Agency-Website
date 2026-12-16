@@ -289,6 +289,7 @@ a{color:var(--sky);text-underline-offset:3px}
    <option value="a5">Assignment 5</option><option value="a6">Assignment 6</option><option value="a7">Assignment 7</option><option value="a8">Assignment 8</option>
    <option value="twist">Changed-numbers practice (28)</option>
    <option value="wrong">My mistakes (every question I ever got wrong)</option>
+   <option value="doneset" id="donesetopt">Questions done earlier</option>
   </select>
   <label class="tog"><input type="checkbox" id="shuf" checked> Shuffle options</label>
   <button id="reset" type="button">Reset my progress</button>
@@ -916,6 +917,9 @@ const AQ=Q.filter(q=>q.a),TQ=Q.filter(q=>!q.a);
 const K='lpp-kit-v1';
 try{if(!localStorage.getItem('lpp-fresh-2026-12-16')){['lpp-kit-v1','lpp-wrong-v1','lpp-round-v1'].forEach(k=>localStorage.removeItem(k));localStorage.setItem('lpp-fresh-2026-12-16','1')}}catch(e){}
 let P={};try{P=JSON.parse(localStorage.getItem(K))||{}}catch(e){P={}}
+/* A fixed copy of the questions attempted before 16 Dec 2026, so they can be redone after the rest */
+const DSK='lpp-doneset-v1';let DS=null;try{DS=JSON.parse(localStorage.getItem(DSK))}catch(e){}
+if(!Array.isArray(DS)){DS=Q.filter(q=>q.a&&P[q.id]!==undefined).map(q=>q.id);if(DS.length)try{localStorage.setItem(DSK,JSON.stringify(DS))}catch(e){}}
 const save=()=>{try{localStorage.setItem(K,JSON.stringify(P))}catch(e){}};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const lab=q=>q.a?`Assignment ${q.a} · Q${q.n}`:`Practice ${q.n}`;
@@ -1002,7 +1006,7 @@ const QQ=id=>Q.find(q=>q.id===id);
 function makeSt(q){const fixed=q.o&&q.o.some(o=>/above|^both|^none|^true|^false/i.test(o));return {sel:new Set(),done:false,ok:false,typed:'',perm:q.o?($('shuf').checked&&!fixed?shuffle(q.o.map((_,i)=>i)):q.o.map((_,i)=>i)):[]}}
 function build(ids){
  const p=$('pool').value;
- const l=ids?ids.map(QQ):(p==='all'?AQ:p==='twist'?TQ:p==='todo'?AQ.filter(q=>P[q.id]!==1):p==='wrong'?Q.filter(q=>W[q.id]>0):AQ.filter(q=>'a'+q.a===p));
+ const l=ids?ids.map(QQ):(p==='all'?AQ:p==='twist'?TQ:p==='todo'?AQ.filter(q=>P[q.id]!==1):p==='wrong'?Q.filter(q=>W[q.id]>0):p==='doneset'?DS.map(QQ).filter(Boolean):AQ.filter(q=>'a'+q.a===p));
  RS.ids=shuffle(l.map(q=>q.id));RS.st={};RS.ids.forEach(id=>RS.st[id]=makeSt(QQ(id)));
  drawAll();saveRound();
 }
@@ -1084,6 +1088,7 @@ function route(){
 }
 addEventListener('hashchange',route);
 drawMap();drawFil();drawList();if(!loadRound())build();route();
+$('donesetopt').textContent=`Questions done earlier (${DS.length})`;
 $('syncbtn').textContent=ONLIVE?'Copy my progress to localhost':'Copy my progress to the live site';
 $('syncbtn').addEventListener('click',()=>{const d={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(/^lpp-/.test(k)&&k!=='lpp-fresh-2026-12-16')d[k]=localStorage.getItem(k)}window.open((ONLIVE?SYNC_LOCAL:SYNC_LIVE)+'#sync='+btoa(unescape(encodeURIComponent(JSON.stringify(d)))),'_blank')});
 if(SYNCED){$('syncmsg').hidden=false;$('syncmsg').textContent=SYNCED>0?'Progress copied over. Everything from the other page is here now.':'Could not copy the progress. Go back and tap the copy button again.'}
