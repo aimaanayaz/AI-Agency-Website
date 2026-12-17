@@ -1,0 +1,1830 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DSA Lab revision</title>
+<meta name="description" content="One-page revision for a C++ data structures lab exam: the heart of each of the 14 programs, the traps, the full tested code and viva questions.">
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Mono:wght@400;600&family=Atkinson+Hyperlegible+Next:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #151412;
+  --panel: #1d1b18;
+  --panel2: #232019;
+  --code: #12110f;
+  --line: #35312b;
+  --ink: #e7e2d9;
+  --soft: #aaa397;
+  --sky: #f0b54a;      /* amber: memorise / current */
+  --ok: #93c99f;       /* green: correct / now we have */
+  --pink: #e8918a;     /* soft red: wrong / trap */
+  --onacc: #1a1712;
+  --kw: #a9bcd6;
+  --str: #d4b48c;
+  --com: #8f897d;
+  --font: "Atkinson Hyperlegible Next", "Atkinson Hyperlegible", system-ui, sans-serif;
+  --mono: "Atkinson Hyperlegible Mono", "Cascadia Mono", Consolas, monospace;
+  --size: 19px;
+  /* radius rule: controls 8px, containers 10px */
+  --r1: 8px;
+  --r2: 10px;
+}
+* { box-sizing: border-box; }
+html { scroll-padding-top: 76px; -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font);
+  font-size: var(--size);
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+::selection { background: var(--sky); color: var(--onacc); }
+* { scrollbar-color: #4a443b var(--bg); scrollbar-width: thin; }
+a { color: var(--sky); text-underline-offset: 3px; }
+:focus-visible { outline: 2px solid var(--sky); outline-offset: 2px; border-radius: 4px; }
+
+/* top bar */
+.bar {
+  position: sticky; top: 0; z-index: 20;
+  background: rgba(21, 20, 18, .96);
+  border-bottom: 1px solid var(--line);
+}
+.bar-in {
+  max-width: 820px; margin: 0 auto; padding: 8px 16px;
+  display: flex; align-items: center; gap: 12px;
+}
+.bar-title { font-weight: 700; font-size: 17px; flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bar-stat { color: var(--soft); font-size: 15px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.prog { height: 3px; background: transparent; }
+.prog i { display: block; height: 3px; width: 0; background: var(--sky); transition: width .4s cubic-bezier(.16, 1, .3, 1); }
+
+button, .btn {
+  font: 600 16px/1.2 var(--font);
+  color: var(--ink);
+  background: #26231f;
+  border: 1px solid var(--line);
+  border-radius: var(--r1);
+  min-height: 44px;
+  padding: 10px 16px;
+  cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  text-decoration: none;
+  touch-action: manipulation;
+}
+button:hover, .btn:hover { border-color: #57503f; }
+button:active { transform: translateY(1px); }
+button.primary { background: var(--sky); color: var(--onacc); border-color: var(--sky); }
+button.ghost { background: transparent; }
+button svg { width: 20px; height: 20px; }
+
+/* drawer */
+.drawer {
+  position: fixed; inset: 0 auto 0 0; width: min(360px, 88vw); z-index: 40;
+  background: var(--panel); border-right: 1px solid var(--line);
+  transform: translateX(-102%); transition: transform .32s cubic-bezier(.16, 1, .3, 1);
+  overflow-y: auto; padding: 16px 16px 40px;
+}
+.drawer.open { transform: none; }
+.scrim { position: fixed; inset: 0; z-index: 30; background: rgba(10, 9, 8, .6); opacity: 0; pointer-events: none; transition: opacity .25s; }
+.scrim.open { opacity: 1; pointer-events: auto; }
+.drawer h3 { margin: 18px 0 8px; font-size: 16px; color: var(--soft); font-weight: 700; }
+.toc { list-style: none; margin: 0; padding: 0; }
+.toc li { display: flex; align-items: center; gap: 4px; }
+.toc a {
+  flex: 1; display: block; padding: 10px 10px; border-radius: var(--r1);
+  color: var(--ink); text-decoration: none; font-size: 17px; line-height: 1.3;
+}
+.toc a:hover { background: #26231f; }
+.toc .done a { color: var(--ok); }
+.toc .tick { width: 22px; flex: none; color: var(--ok); display: inline-flex; }
+.set-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.set-row button[aria-pressed="true"] { background: var(--sky); color: var(--onacc); border-color: var(--sky); }
+
+/* layout */
+main { max-width: 820px; margin: 0 auto; padding: 8px 16px 120px; }
+.lesson { padding-top: 40px; margin-top: 40px; border-top: 1px solid var(--line); }
+.lesson:first-of-type { border-top: 0; margin-top: 0; }
+h1 { font-size: 2rem; line-height: 1.2; margin: 32px 0 8px; letter-spacing: -0.01em; text-wrap: balance; }
+h2 { font-size: 1.6rem; line-height: 1.25; margin: 0 0 6px; letter-spacing: -0.01em; text-wrap: balance; }
+h3 { font-size: 1.2rem; line-height: 1.3; margin: 36px 0 8px; }
+h4 { font-size: 1.02rem; margin: 22px 0 6px; }
+p { margin: 0 0 12px; max-width: 68ch; }
+ul, ol { margin: 0 0 14px; padding-left: 1.3em; max-width: 66ch; }
+li { margin: 4px 0; }
+.sub { color: var(--soft); margin-bottom: 18px; }
+.mine { font-style: italic; color: var(--soft); }
+code { font-family: var(--mono); font-size: .9em; background: #26231f; padding: 1px 5px; border-radius: 4px; }
+b, strong { font-weight: 700; }
+.amber { color: var(--sky); }
+.green { color: var(--ok); }
+.red { color: var(--pink); }
+.lines > * { margin: 0 0 6px; }
+
+/* boxes */
+.box {
+  background: var(--panel); border: 1px solid var(--line); border-radius: var(--r2);
+  padding: 14px 16px; margin: 18px 0;
+}
+.box > :last-child { margin-bottom: 0; }
+.box-t { font-weight: 700; margin: 0 0 8px; display: flex; align-items: center; gap: 8px; }
+.box-t svg { width: 20px; height: 20px; flex: none; }
+.guess { border-color: #5a4a2c; }
+.guess .box-t { color: var(--sky); }
+.now { border-color: #3d5a44; background: #1a201b; }
+.now .box-t { color: var(--ok); }
+.mem { border-color: #6b5427; background: #221d14; }
+.mem .box-t { color: var(--sky); }
+.trap { border-color: #6e3f3a; background: #231817; }
+.trap .box-t { color: var(--pink); }
+.exam .box-t { color: var(--ink); }
+.task { border-color: #4a443b; background: var(--panel2); }
+.task .box-t { color: var(--ink); }
+.viva { background: var(--panel); }
+.viva .box-t { color: var(--kw); }
+
+/* details */
+details { border-top: 1px solid var(--line); }
+details:first-of-type { border-top: 0; }
+.box details { margin: 0 -4px; }
+summary {
+  cursor: pointer; list-style: none; padding: 11px 4px; min-height: 44px;
+  display: flex; gap: 10px; align-items: flex-start; font-weight: 600;
+}
+summary::-webkit-details-marker { display: none; }
+summary::before {
+  content: ""; flex: none; width: 9px; height: 9px; margin-top: .55em;
+  border-right: 2px solid var(--soft); border-bottom: 2px solid var(--soft);
+  transform: rotate(-45deg); transition: transform .2s;
+}
+details[open] > summary::before { transform: rotate(45deg); }
+details > .ans { padding: 0 4px 14px 23px; color: var(--ink); }
+details > .ans > :last-child { margin-bottom: 0; }
+.reveal { border: 1px solid var(--line); border-radius: var(--r1); margin: 12px 0; }
+.reveal > summary { padding: 10px 12px; }
+.reveal > .ans { padding: 0 14px 14px; }
+
+/* code */
+pre.code {
+  background: var(--code); border: 1px solid var(--line); border-radius: var(--r2);
+  padding: 14px 16px; margin: 14px 0; overflow-x: auto;
+  font: 15.5px/1.6 var(--mono); tab-size: 4; color: #d4d4d4; background: #1e1e1e;
+}
+pre.code code { background: none; padding: 0; font-size: inherit; border-radius: 0; }
+/* VS Code Dark+ token colours */
+.tk { color: #569cd6; }
+.tk2 { color: #c586c0; }
+.tp { color: #c586c0; }
+.tt { color: #4ec9b0; }
+.tf { color: #dcdcaa; }
+.tv { color: #9cdcfe; }
+.ts { color: #ce9178; }
+.tn { color: #b5cea8; }
+.tc { color: #6a9955; }
+.b0 { color: #ffd700; }
+.b1 { color: #da70d6; }
+.b2 { color: #179fff; }
+.file { font: 600 14px var(--mono); color: var(--soft); margin: 18px 0 -8px; }
+pre.code input.b {
+  font: inherit; color: var(--ink); background: #26231f;
+  border: 1px dashed #8a6b2e; border-radius: 4px; padding: 0 4px; margin: 0 1px;
+  min-width: 3ch; height: 1.5em;
+}
+input.b.ok { border: 1px solid var(--ok); color: var(--ok); background: #1a201b; }
+input.b.bad { border: 1px solid var(--pink); color: var(--pink); }
+.blank-tools { display: flex; gap: 8px; flex-wrap: wrap; margin: -4px 0 14px; align-items: center; }
+.blank-tools .score { color: var(--soft); font-size: 16px; }
+
+/* run output */
+pre.out {
+  background: #0f0e0c; border: 1px solid var(--line); border-radius: var(--r2);
+  padding: 12px 16px; margin: 10px 0 16px; overflow-x: auto;
+  font: 14.5px/1.55 var(--mono); color: #cfc8bb; white-space: pre;
+}
+pre.out .in { color: var(--sky); }
+
+/* tables */
+.tbl { overflow-x: auto; margin: 14px 0; }
+table { border-collapse: collapse; font-size: .92em; min-width: 100%; }
+th, td { border: 1px solid var(--line); padding: 7px 10px; text-align: left; vertical-align: top; }
+th { background: var(--panel); font-weight: 700; }
+td code, th code { white-space: nowrap; }
+td.hl { color: var(--sky); font-weight: 700; }
+.fill input.b {
+  font: 15px var(--mono); color: var(--ink); background: #26231f;
+  border: 1px dashed #8a6b2e; border-radius: 4px; padding: 4px 6px; width: 100%; min-width: 7ch;
+}
+
+/* drills */
+.drill { border-color: #6b5427; background: #1f1b13; }
+.drill .box-t { color: var(--sky); justify-content: space-between; flex-wrap: wrap; }
+.dots { display: inline-flex; gap: 5px; flex-wrap: wrap; }
+.dots i { width: 12px; height: 12px; border-radius: 3px; border: 1px solid #8a6b2e; display: inline-block; }
+.dots i.on { background: var(--sky); border-color: var(--sky); }
+.drill.complete { border-color: #3d5a44; background: #1a201b; }
+.drill.complete .box-t { color: var(--ok); }
+.drill.complete .dots i.on { background: var(--ok); border-color: var(--ok); }
+.drill .how { color: var(--soft); font-size: 16px; margin: 0 0 8px; }
+.drill .row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; align-items: center; }
+.drill .auto { color: var(--soft); font-size: 15px; margin-right: auto; }
+.drill .why { color: var(--ink); margin: 0 0 6px; }
+.drill .why b { color: var(--sky); }
+.drill .msg { margin-top: 10px; font-size: 16px; }
+.drill .msg pre { font: 14.5px/1.5 var(--mono); margin: 6px 0 0; white-space: pre-wrap; background: var(--code); padding: 8px 10px; border-radius: var(--r1); border: 1px solid var(--line); }
+.drill .msg.bad { color: var(--pink); }
+.drill .msg pre { color: var(--ink); }
+.drill .msg mark { background: var(--pink); color: var(--onacc); border-radius: 3px; padding: 0 1px; }
+.drill .msg mark.miss { display: inline-block; min-width: 1ch; }
+.drill .msg.ok { color: var(--ok); }
+.drill .target[hidden] { display: none; }
+.drill .target pre.code { margin: 0 0 10px; }
+
+/* mcq */
+.mcq .q { font-weight: 600; margin-bottom: 10px; white-space: pre-line; }
+.mcq .opts { display: grid; gap: 8px; }
+.mcq .opts button { justify-content: flex-start; text-align: left; font-weight: 400; font-family: var(--mono); font-size: 15.5px; }
+.mcq .opts button.ok { border-color: var(--ok); color: var(--ok); background: #1a201b; }
+.mcq .opts button.bad { border-color: var(--pink); color: var(--pink); background: #231817; }
+.mcq .why { margin-top: 10px; display: none; }
+.mcq.done .why { display: block; }
+
+/* write tasks */
+.spec { margin: 0 0 12px; }
+.spec li { margin: 6px 0; }
+.test { color: var(--ink); }
+.howto { color: var(--soft); font-size: .95em; }
+.task .row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; align-items: center; }
+.task .status { font-size: 16px; color: var(--soft); }
+.task .status.ok { color: var(--ok); }
+.task .status.bad { color: var(--pink); }
+/* mini editor: transparent textarea over a coloured pre, same metrics */
+.ed { display: flex; background: #1e1e1e; border: 1px solid var(--line); border-radius: var(--r1); overflow: hidden; margin: 10px 0 0; }
+.ed:focus-within { outline: 2px solid var(--sky); outline-offset: 0; border-color: transparent; }
+.ed .gut { flex: none; min-width: 3.2em; padding: 12px 10px 12px 10px; text-align: right; color: #858585; font: 15.5px/1.6 var(--mono); user-select: none; -webkit-user-select: none; }
+.ed .gut span { display: block; }
+.ed .gut .on { color: #c6c6c6; }
+.ed .area { position: relative; flex: 1; min-width: 0; }
+.ed .hl, .ed textarea {
+  margin: 0; border: 0; border-radius: 0; padding: 12px 14px 12px 4px;
+  font: 15.5px/1.6 var(--mono); letter-spacing: 0; word-spacing: 0; tab-size: 4;
+  white-space: pre; overflow-wrap: normal; text-transform: none;
+}
+.ed .hl { position: absolute; inset: 0; z-index: 1; overflow: hidden; pointer-events: none; color: #d4d4d4; background: none; }
+.ed .hl code { font: inherit; background: none; padding: 0; border-radius: 0; }
+.ed textarea {
+  position: relative; display: block; width: 100%; background: transparent;
+  color: transparent; -webkit-text-fill-color: transparent; caret-color: #aeafad;
+  resize: none; overflow-x: auto; overflow-y: hidden; outline: none;
+}
+.ed textarea::selection { background: rgba(38, 79, 120, .8); -webkit-text-fill-color: transparent; }
+.ed textarea::placeholder { color: #6b6b6b; -webkit-text-fill-color: #6b6b6b; }
+.ed.one .hl, .ed.one textarea { padding-left: 14px; }
+
+/* figures */
+figure.fig { margin: 16px 0; }
+figure.fig svg { display: block; width: 100%; height: auto; max-width: 100%; }
+figure.fig figcaption { color: var(--soft); font-size: 16px; margin-top: 6px; }
+.svgbox { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r2); padding: 12px; }
+
+/* misc */
+.cols { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+@media (max-width: 700px) { .cols { grid-template-columns: 1fr; } }
+.cols pre.code { margin: 0; }
+.cols .lab { font-weight: 700; font-size: 16px; margin: 0 0 4px; color: var(--soft); }
+.learned-row { margin-top: 28px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.learned-row button[aria-pressed="true"] { border-color: var(--ok); color: var(--ok); background: #1a201b; }
+.frac { display: inline-flex; flex-direction: column; vertical-align: middle; text-align: center; line-height: 1.1; margin: 0 2px; font-size: .9em; }
+.frac > span:first-child { border-bottom: 1.5px solid currentColor; padding: 0 3px; }
+.legend { display: grid; gap: 10px; }
+.legend .box { margin: 0; }
+.kbd { font: 600 15px var(--mono); border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 6px; padding: 1px 7px; background: #26231f; white-space: nowrap; }
+.labq { font-size: 1.15rem; font-weight: 700; margin: 8px 0 12px; }
+.timer { font: 600 2rem var(--mono); font-variant-numeric: tabular-nums; }
+.checklist label { display: flex; gap: 10px; align-items: flex-start; padding: 6px 0; cursor: pointer; }
+.checklist input { width: 22px; height: 22px; accent-color: var(--ok); margin-top: 3px; flex: none; }
+.foot { color: var(--soft); font-size: 16px; margin-top: 60px; }
+
+@media (max-width: 560px) {
+  :root { --size: 18px; }
+  main { padding: 8px 14px 100px; }
+  pre.code { font-size: 14px; padding: 12px; }
+  .bar-stat { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; animation: none !important; }
+}
+
+/* reverse stepper */
+.revstep .rs-code { margin: 6px 0 10px; }
+.revstep .rs-code .ln { display: block; padding: 0 6px; margin: 0 -6px; border-left: 3px solid transparent; }
+.revstep .rs-code .ln.cur { background: rgba(240, 181, 74, .12); border-left-color: var(--sky); }
+.revstep .rs-code .ph { color: #7d7669; font-style: italic; }
+.revstep .rs-fig { margin: 4px 0 6px; }
+.revstep .rs-said { color: var(--soft); margin: 0 0 6px; min-height: 1.6em; }
+.revstep .rs-said.ok { color: var(--ok); }
+.revstep .rs-ask { margin: 0 0 8px; }
+.revstep .rs-ask b { color: var(--sky); }
+.revstep textarea:disabled { opacity: .5; }
+
+/* revision page */
+main { padding-top: 8px; }
+.intro { color: var(--soft); margin: 6px 0 14px; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 22px; }
+.chips a { text-decoration: none; color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: var(--r1); padding: 9px 12px; font-size: 16px; min-height: 44px; display: inline-flex; align-items: center; gap: 6px; }
+.chips a.done { border-color: #3d5a44; color: var(--ok); }
+.chips a.done::before { content: "\2713"; }
+.card { border-top: 1px solid var(--line); padding: 22px 0 10px; }
+.card h2 { margin: 0 0 10px; }
+.ask { margin: 0 0 6px; }
+.ask b, .test b { color: var(--soft); font-weight: 700; }
+.heart { position: relative; margin: 14px 0; }
+.heart .lbl { margin: 0 0 6px; color: var(--sky); font-weight: 700; font-size: 16px; }
+.heart pre.code { margin: 0; }
+.heart .cover { display: none; }
+body.quiz .heart:not(.open):not(.shown) pre.code { filter: blur(7px); user-select: none; }
+body.quiz .heart:not(.open):not(.shown) .cover { display: block; position: absolute; left: 50%; top: 55%; transform: translate(-50%, -50%); max-width: 92%; white-space: normal; }
+.trap ul, .mem ul { margin: 6px 0 0; padding-left: 22px; }
+.trap li, .mem li { margin: 4px 0; }
+details.full, details.vv { margin: 10px 0; border: 1px solid var(--line); border-radius: var(--r2); background: var(--panel); }
+details.full > summary, details.vv > summary { padding: 10px 14px; cursor: pointer; font-weight: 700; min-height: 44px; display: flex; align-items: center; }
+details.full pre.code { margin: 0 10px 10px; }
+details.vv .vlist { padding: 0 14px 10px; }
+.foot-row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin: 12px 0 0; }
+.foot-row .cx { color: var(--soft); font-size: 16px; }
+.ready[aria-pressed="true"] { border-color: #3d5a44; color: var(--ok); background: #1a201b; }
+.ready[aria-pressed="true"]::before { content: "\2713  "; }
+#quizBtn[aria-pressed="true"] { border-color: var(--sky); color: var(--sky); }
+
+</style>
+</head>
+<body>
+<header class="bar">
+  <div class="bar-in">
+    <span class="bar-title">DSA Lab revision</span>
+    <span class="bar-stat" id="stat"></span>
+    <button type="button" id="quizBtn" class="ghost" aria-pressed="false">Test yourself</button>
+  </div>
+  <div class="prog"><i id="prog"></i></div>
+</header>
+<main>
+<h1>DSA Lab revision</h1>
+<p class="intro">The heart of each lab program, its traps, the full tested code and the viva questions. Turn on <b>Test yourself</b> to hide each heart until you have recalled it.</p>
+<nav class="chips" aria-label="Programs"><a href="#c-stack" data-id="stack">Stack</a><a href="#c-postfix" data-id="postfix">Postfix</a><a href="#c-infix" data-id="infix">Infix to postfix</a><a href="#c-queue" data-id="queue">Queue</a><a href="#c-cqueue" data-id="cqueue">Circular queue</a><a href="#c-deque" data-id="deque">Deque</a><a href="#c-nodes" data-id="nodes">Nodes</a><a href="#c-sll" data-id="sll">SLL</a><a href="#c-reverse" data-id="reverse">Reverse</a><a href="#c-cll" data-id="cll">Circular LL</a><a href="#c-bst" data-id="bst">BST</a><a href="#c-bstdel" data-id="bstdel">BST delete</a><a href="#c-trav" data-id="trav">Traversals</a><a href="#c-bst2ll" data-id="bst2ll">BST to list</a><a href="#c-heap" data-id="heap">Heap sort</a></nav>
+
+<section class="card" id="c-start">
+<h2>Before you write anything</h2>
+<div class="heart open"><p class="lbl">Every program starts like this</p><pre class="code"><code>#include &lt;iostream&gt;
+using namespace std;
+
+const int SIZE = 5;          // array programs
+                             // or: struct Node { ... };  Node* head = NULL;
+int main() {
+    int choice, x;
+    while (true) {
+        cout &lt;&lt; "1.Push 2.Pop 3.Display 4.Exit" &lt;&lt; endl;
+        cin &gt;&gt; choice;
+        if (choice == 1) { cin &gt;&gt; x; push(x); }
+        else if (choice == 2) pop();
+        else if (choice == 3) display();
+        else break;
+    }
+    return 0;
+}</code></pre></div>
+<div class="tbl"><table>
+<tr><th>Do this</th><th>Command</th></tr>
+<tr><td>Compile</td><td><code>g++ stack.cpp -o stack</code></td></tr>
+<tr><td>Run (Linux)</td><td><code>./stack</code></td></tr>
+<tr><td>Run (Windows)</td><td><code>stack.exe</code> &nbsp;or in PowerShell <code>.\stack.exe</code></td></tr>
+<tr><td>Turbo C++ lab</td><td><code>#include &lt;iostream.h&gt;</code> and no <code>using namespace std;</code></td></tr>
+</table></div>
+<div class="box trap"><p class="box-t">Traps that cost marks in every program</p><ul>
+<li><code>=</code> sets, <code>==</code> compares. <code>if (top = -1)</code> compiles and is wrong.</li>
+<li>Missing <code>;</code> after a statement, or <code>};</code> after a struct. The error points at the next line.</li>
+<li>A function must be written above the place it is called (or declared there).</li>
+<li>Test with the empty case first: pop on an empty stack, delete on an empty list.</li>
+</ul></div>
+<div class="box mem"><p class="box-t">In the lab, in this order</p><ul>
+<li>Read the question. Write down every option of the menu it asks for.</li>
+<li>Includes, constants or struct, global variables.</li>
+<li>One function per operation, each starting with its full / empty check.</li>
+<li>main() with the menu loop.</li>
+<li>Compile, then run the exact test from the question, and the empty case.</li>
+</ul></div>
+</section>
+<section class="card" id="c-stack">
+<h2>Stack using an array</h2>
+<p class="ask"><b>Lab question:</b> Write a menu-driven program to implement a stack using an array of size 5, with these options: 1. Push 2. Pop 3. Peek 4. Display 5. Exit. Print a message when the stack overflows (push when full) or underflows (pop when empty).</p>
+<p class="test"><b>Check it with:</b> Pop on an empty stack, push 6 values (the 6th should overflow), display, pop once, peek.</p>
+<div class="heart"><p class="lbl">The heart (shorthand: print, swap, op)</p><pre class="code"><code>push: if (top == SIZE - 1) overflow;  top++;  st[top] = x;
+pop:  if (top == -1) underflow;       print st[top];  top--;
+peek: print st[top];
+display: for (i = top; i &gt;= 0; i--) print st[i];</code></pre><button type="button" class="cover">Say it or write it on paper first. Then tap to check.</button></div>
+<div class="box trap"><p class="box-t">Traps</p><ul><li>top starts at -1. Full is <code>top == SIZE - 1</code>, not <code>top == SIZE</code>.</li><li>Display goes from top down to 0 (last in comes out first).</li><li><code>st[++top] = x</code> also moves top. Writing <code>top++</code> then <code>st[top] = x</code> is clearer.</li></ul></div>
+<details class="full"><summary>Full program, tested (01_stack.cpp)</summary><pre class="code"><code>#include &lt;iostream&gt;
+using namespace std;
+
+const int SIZE = 5;
+int st[SIZE];
+int top = -1;
+
+void push(int x) {
+    if (top == SIZE - 1) {
+        cout &lt;&lt; "Stack Overflow" &lt;&lt; endl;
+        return;
+    }
+    top++;
+    st[top] = x;
+    cout &lt;&lt; x &lt;&lt; " pushed" &lt;&lt; endl;
+}
+
+void pop() {
+    if (top == -1) {
+        cout &lt;&lt; "Stack Underflow" &lt;&lt; endl;
+        return;
+    }
+    cout &lt;&lt; st[top] &lt;&lt; " popped" &lt;&lt; endl;
+    top--;
+}
+
+void peek() {
+    if (top == -1) {
+        cout &lt;&lt; "Stack is empty" &lt;&lt; endl;
+        return;
+    }
+    cout &lt;&lt; "Top element: " &lt;&lt; st[top] &lt;&lt; endl;
+}
+
+void display() {
+    if (top == -1) {
+        cout &lt;&lt; "Stack is empty" &lt;&lt; endl;
+        return;
+    }
+    cout &lt;&lt; "Stack (top to bottom): ";
+    for (int i = top; i &gt;= 0; i--)
+        cout &lt;&lt; st[i] &lt;&lt; " ";
+    cout &lt;&lt; endl;
+}
+
+int main() {
+    int choice, x;
+    while (true) {
+        cout &lt;&lt; "\n1.Push 2.Pop 3.Peek 4.Display 5.Exit" &lt;&lt; endl;
+        cout &lt;&lt; "Enter choice: ";
+        cin &gt;&gt; choice;
+        if (choice == 1) {
+            cout &lt;&lt; "Enter value: ";
+            cin &gt;&gt; x;
+            push(x);
+        }
+        else if (choice == 2) pop();
+        else if (choice == 3) peek();
+        else if (choice == 4) display();
+        else break;
+    }
+    return 0;
+}</code></pre></details>
+<details class="vv"><summary>Viva questions (7)</summary><div class="vlist"><details><summary>What is a stack?</summary><div class="ans"><p>A linear data structure where insertion and deletion happen at one end only, called the top. It follows LIFO (Last In First Out).</p></div></details><details><summary>What are overflow and underflow?</summary><div class="ans"><p>Overflow: pushing into a full stack (<code>top == SIZE - 1</code>). Underflow: popping from an empty stack (<code>top == -1</code>).</p></div></details><details><summary>Why is top set to -1 at the start?</summary><div class="ans"><p>Index 0 is a real position. -1 means "no element yet". After the first push, top becomes 0.</p></div></details><details><summary>Time complexity of push and pop?</summary><div class="ans"><p>O(1). Each one does a fixed amount of work, no loop.</p></div></details><details><summary>Applications of a stack?</summary><div class="ans"><p>Undo in editors, browser back button, function calls (call stack), recursion, evaluating postfix expressions, converting infix to postfix, checking balanced brackets.</p></div></details><details><summary>Stack using array vs stack using linked list?</summary><div class="ans"><p>Array: fixed size, can overflow. Linked list: grows as needed, no overflow until memory runs out. Push = insert at beginning, pop = delete from beginning (see the linked list lesson).</p></div></details><details><summary>Does pop really erase the value?</summary><div class="ans"><p>No. It only moves top down by one. The old value stays in the array until a later push overwrites it.</p></div></details></div></details>
+<div class="foot-row"><button type="button" class="ready" data-id="stack">I can write this from memory</button><span class="cx">push, pop, peek: O(1)</span></div>
+</section>
+<section class="card" id="c-postfix">
+<h2>Evaluate a postfix expression</h2>
+<p class="ask"><b>Lab question:</b> Write a program that reads a postfix expression (single-digit numbers, operators + - * /, no spaces) and evaluates it using a stack. Print the result.</p>
+<p class="test"><b>Check it with:</b> 53+82-* should give 48. 231*+9- should give -4.</p>
+<div class="heart"><p class="lbl">The heart (shorthand: print, swap, op)</p><pre class="code"><code>for each char c:
+  digit:    push(c - '0');
+  operator: int b = pop();  int a = pop();  push(a op b);
+end:        print pop();</code></pre><button type="button" class="cover">Say it or write it on paper first. Then tap to check.</button></div>
+<div class="box trap"><p class="box-t">Traps</p><ul><li>Pop <b>b first, then a</b>, and do <code>a op b</code>. Swapped, 8 - 2 becomes 2 - 8.</li><li>A digit char to a number: <code>c - '0'</code>. ('5' - '0' is 5.)</li><li><code>^</code> is XOR in C++, not power. Use a loop, or <code>pow</code> from <code>&lt;cmath&gt;</code> (it returns a double).</li><li>The stack is your own small int array stack written at the top of this program.</li></ul></div>
+<details class="full"><summary>Full program, tested (02_postfix_eval.cpp)</summary><pre class="code"><code>#include &lt;iostream&gt;
+#include &lt;string&gt;
+using namespace std;
+
+int st[100];
+int top = -1;
+
+void push(int x) {
+    top++;
+    st[top] = x;
+}
+
+int pop() {
+    int x = st[top];
+    top--;
+    return x;
+}
+
+int evaluate(string exp) {
+    for (int i = 0; i &lt; exp.length(); i++) {
+        char c = exp[i];
+        if (c &gt;= '0' &amp;&amp; c &lt;= '9') {
+            push(c - '0');
+        }
+        else {
+            int b = pop();
+            int a = pop();
+            if (c == '+') push(a + b);
+            else if (c == '-') push(a - b);
+            else if (c == '*') push(a * b);
+            else if (c == '/') push(a / b);
+        }
+    }
+    return pop();
+}
+
+int main() {
+    string exp;
+    cout &lt;&lt; "Enter postfix expression: ";
+    cin &gt;&gt; exp;
+    cout &lt;&lt; "Result = " &lt;&lt; evaluate(exp) &lt;&lt; endl;
+    return 0;
+}</code></pre></details>
+<details class="vv"><summary>Viva questions (7)</summary><div class="vlist"><details><summary>What is postfix notation?</summary><div class="ans"><p>The operator is written after its operands, like <code>AB+</code>. Also called Reverse Polish Notation.</p></div></details><details><summary>Why convert to postfix at all?</summary><div class="ans"><p>Postfix needs no brackets and no precedence rules. A computer evaluates it in one left-to-right scan using a stack.</p></div></details><details><summary>Which data structure is used, and why?</summary><div class="ans"><p>A stack, because each operator needs the two most recent operands, and the stack keeps the most recent on top.</p></div></details><details><summary>Why pop b before a?</summary><div class="ans"><p>The right operand was pushed last, so it comes out first. For - and / the order changes the answer.</p></div></details><details><summary>Time complexity?</summary><div class="ans"><p>O(n), where n is the length of the expression. Each symbol is handled once.</p></div></details><details><summary>How would you know the expression was invalid?</summary><div class="ans"><p>If an operator finds fewer than two numbers on the stack, or if more than one number is left at the end.</p></div></details><details><summary>Evaluate 6 2 / 3 -</summary><div class="ans"><p>6 / 2 = 3, then 3 - 3 = <b>0</b>.</p></div></details></div></details>
+<div class="foot-row"><button type="button" class="ready" data-id="postfix">I can write this from memory</button><span class="cx">O(n)</span></div>
+</section>
+<section class="card" id="c-infix">
+<h2>Infix to postfix</h2>
+<p class="ask"><b>Lab question:</b> Write a program that reads an infix expression (letters as operands, operators + - * / ^, brackets allowed, no spaces) and converts it to postfix using a stack. Print the postfix expression.</p>
+<p class="test"><b>Check it with:</b> A+B*C-D should give ABC*+D-. (A+B)*(C-D) should give AB+CD-*.</p>
+<div class="heart"><p class="lbl">The heart (shorthand: print, swap, op)</p><pre class="code"><code>letter: ans += c;
+'(':    push(c);
+')':    while (st[top] != '(') ans += pop();   pop();   // drop the '('
+op:     while (top != -1 &amp;&amp; prec(st[top]) &gt;= prec(c)) ans += pop();
+        push(c);
+end:    while (top != -1) ans += pop();
+prec:   ^ 3,  * / 2,  + - 1,  anything else 0</code></pre><button type="button" class="cover">Say it or write it on paper first. Then tap to check.</button></div>
+<div class="box trap"><p class="box-t">Traps</p><ul><li>The stack holds <code>char</code>, not int.</li><li>Equal precedence pops too (<code>&gt;=</code>): A/B*C gives AB/C*. Left to right.</li><li>Only exception: <code>^</code> is right to left, so an incoming ^ does not pop a ^ (add <code>&amp;&amp; c != '^'</code>).</li><li><code>prec('(')</code> is 0, so an operator never pops past a bracket.</li></ul></div>
+<details class="full"><summary>Full program, tested (03_infix_to_postfix.cpp)</summary><pre class="code"><code>#include &lt;iostream&gt;
+#include &lt;string&gt;
+using namespace std;
+
+char st[100];
+int top = -1;
+
+void push(char c) {
+    top++;
+    st[top] = c;
+}
+
+char pop() {
+    char c = st[top];
+    top--;
+    return c;
+}
+
+int prec(char c) {
+    if (c == '^') return 3;
+    if (c == '*' || c == '/') return 2;
+    if (c == '+' || c == '-') return 1;
+    return 0;
+}
+
+string toPostfix(string exp) {
+    string ans = "";
+    for (int i = 0; i &lt; exp.length(); i++) {
+        char c = exp[i];
+        if (c == '(') {
+            push(c);
+        }
+        else if (c == ')') {
+            while (st[top] != '(')
+                ans += pop();
+            pop();
+        }
+        else if (c == '+' || c == '-' || c == '*' || c == '/' || c == '^') {
+            while (top != -1 &amp;&amp; prec(st[top]) &gt;= prec(c))
+                ans += pop();
+            push(c);
+        }
+        else {
+            ans += c;
+        }
+    }
+    while (top != -1)
+        ans += pop();
+    return ans;
+}
+
+int main() {
+    string exp;
+    cout &lt;&lt; "Enter infix expression: ";
+    cin &gt;&gt; exp;
+    cout &lt;&lt; "Postfix: " &lt;&lt; toPostfix(exp) &lt;&lt; endl;
+    return 0;
+}</code></pre></details>
+<details class="vv"><summary>Viva questions (7)</summary><div class="vlist"><details><summary>What is precedence and associativity?</summary><div class="ans"><p>Precedence: which operator is done first (* before +). Associativity: for equal precedence, which side first. + - * / are left to right. ^ is right to left.</p></div></details><details><summary>Which data structure is used for the conversion?</summary><div class="ans"><p>A stack, to hold operators and brackets until they can be output in the right order.</p></div></details><details><summary>Why is "(" given the lowest precedence?</summary><div class="ans"><p>So that no operator pops it. Only a closing ")" removes it.</p></div></details><details><summary>Do brackets appear in postfix?</summary><div class="ans"><p>Never. The order of symbols replaces them.</p></div></details><details><summary>Convert A+B-C to postfix.</summary><div class="ans"><p><code>AB+C-</code>. Equal precedence, so + leaves before - comes in.</p></div></details><details><summary>How would you get prefix instead?</summary><div class="ans"><p>One common method: reverse the infix string, swap ( and ), convert to postfix, then reverse the result.</p></div></details><details><summary>Time complexity?</summary><div class="ans"><p>O(n). Each character is pushed and popped at most once.</p></div></details></div></details>
+<div class="foot-row"><button type="button" class="ready" data-id="infix">I can write this from memory</button><span class="cx">O(n)</span></div>
+</section>
+<section class="card" id="c-queue">
+<h2>Linear queue</h2>
+<p class="ask"><b>Lab question:</b> Write a menu-driven program to implement a linear queue using an array of size 5, with these options: 1. Enqueue 2. Dequeue 3. Display 4. Exit. Print a message on overflow and underflow.</p>
+<p class="test"><b>Check it with:</b> Dequeue on an empty queue, enqueue 3 values, dequeue once, display.</p>
+<div class="heart"><p class="lbl">The heart (shorthand: print, swap, op)</p><pre class="code"><code>front = 0, rear = -1
+enqueue: if (rear == SIZE - 1) overflow;  rear++;  q[rear] = x;
+dequeue: if (front &gt; rear) underflow;     print q[front];  front++;
+display: for (i = front; i &lt;= rear; i++) print q[i];</code></pre><button type="button" class="cover">Say it or write it on paper first. Then tap to check.</button></div>
+<div class="box trap"><p class="box-t">Traps</p><ul><li>Empty is <code>front &gt; rear</code>.</li><li>The spaces freed at the front are never reused. That waste is why the circular queue exists.</li></ul></div>
+<details class="full"><summary>Full program, tested (04_queue.cpp)</summary><pre class="code"><code>#include &lt;iostream&gt;
+using namespace std;
+
+const int SIZE = 5;
+int q[SIZE];
+int front = 0, rear = -1;
+
+void enqueue(int x) {
+    if (rear == SIZE - 1) {
+        cout &lt;&lt; "Queue Overflow" &lt;&lt; endl;
+        return;
+    }
+    rear++;
+    q[rear] = x;
+    cout &lt;&lt; x &lt;&lt; " inserted" &lt;&lt; endl;
+}
+
+void dequeue() {
+    if (front &gt; rear) {
+        cout &lt;&lt; "Queue Underflow" &lt;&lt; endl;
+        return;
+    }
+    cout &lt;&lt; q[front] &lt;&lt; " deleted" &lt;&lt; endl;
+    front++;
+}
+
+void display() {
+    if (front &gt; rear) {
+        cout &lt;&lt; "Queue is empty" &lt;&lt; endl;
+        return;
+    }
+    cout &lt;&lt; "Queue (front to rear): ";
+    for (int i = front; i &lt;= rear; i++)
+        cout &lt;&lt; q[i] &lt;&lt; " ";
+    cout &lt;&lt; endl;
+}
+
+int main() {
+    int choice, x;
+    while (true) {
+        cout &lt;&lt; "\n1.Enqueue 2.Dequeue 3.Display 4.Exit" &lt;&lt; endl;
+        cout &lt;&lt; "Enter choice: ";
+        cin &gt;&gt; choice;
+        if (choice == 1) {
+            cout &lt;&lt; "Enter value: ";
+            cin &gt;&gt; x;
+            enqueue(x);
+        }
+        else if (choice == 2) dequeue();
+        else if (choice == 3) display();
+        else break;
+    }
+    return 0;
+}</code></pre></details>
+<details class="vv"><summary>Viva questions (6)</summary><div class="vlist"><details><summary>What is a queue?</summary><div class="ans"><p>A linear data structure where insertion happens at the rear and deletion at the front. It follows FIFO (First In First Out).</p></div></details><details><summary>Drawback of a linear queue in an array?</summary><div class="ans"><p>Boxes freed at the front can never be reused, because rear only moves forward. You can get "overflow" while the queue still has free boxes.</p></div></details><details><summary>How does a circular queue fix it?</summary><div class="ans"><p>It treats the array as a ring. Using <code>% SIZE</code>, rear and front wrap from the last index back to 0, so freed boxes are reused.</p></div></details><details><summary>Condition for full and empty in a circular queue?</summary><div class="ans"><p>With a counter: full when <code>cnt == SIZE</code>, empty when <code>cnt == 0</code>. The textbook version without a counter: full when <code>(rear + 1) % SIZE == front</code> (one box is kept unused), empty when <code>front == -1</code>.</p></div></details><details><summary>Applications of queues?</summary><div class="ans"><p>Printer jobs, CPU scheduling (round robin uses a circular queue), ticket systems, breadth-first search, keyboard buffer.</p></div></details><details><summary>Time complexity of enqueue and dequeue?</summary><div class="ans"><p>O(1) each.</p></div></details></div></details>
+<div class="foot-row"><button type="button" class="ready" data-id="queue">I can write this from memory</button><span class="cx">enqueue, dequeue: O(1)</span></div>
+</section>
+<section class="card" id="c-cqueue">
+<h2>Circular queue</h2>
+<p class="ask"><b>Lab question:</b> Write a menu-driven program to implement a circular queue using an array of size 5, with these options: 1. Enqueue 2. Dequeue 3. Display 4. Exit. Spaces freed at the front must get reused. Print a message on overflow and underflow.</p>
+<p class="test"><b>Check it with:</b> Enqueue 5 values (a 6th should overflow), dequeue 2, enqueue 2 more, display. The new ones should wrap round to the start.</p>
+<div class="heart"><p class="lbl">The heart (shorthand: print, swap, op)</p><pre class="code"><code>front = 0, rear = -1, cnt = 0
+enqueue: if (cnt == SIZE) full;  rear = (rear + 1) % SIZE;  q[rear] = x;  cnt++;
+dequeue: if (cnt == 0) empty;    print q[front];  front = (front + 1) % SIZE;  cnt--;
+display: for (i = 0; i &lt; cnt; i++) print q[(front + i) % SIZE];</code></pre><button type="button" class="cover">Say it or write it on paper first. Then tap to check.</button></div>
+<div class="box trap"><p class="box-t">Traps</p><ul><li>Do not call the counter <code>count</code>: it clashes with <code>std::count</code> and will not compile. Use <code>cnt</code>.</li><li><code>% SIZE</code> is what wraps the index back to 0.</li><li>Display starts at front and prints cnt items, not from 0 to rear.</li></ul></div>
+<details class="full"><summary>Full program, tested (05_circular_queue.cpp)</summary><pre class="code"><code>#include &lt;iostream&gt;
+using namespace std;
+
+const int SIZE = 5;
+int q[SIZE];
+int front = 0, rear = -1, cnt = 0;
+
+void enqueue(int x) {
+    if (cnt == SIZE) {
+        cout &lt;&lt; "Queue Overflow" &lt;&lt; endl;
+        return;
+    }
+    rear = (rear + 1) % SIZE;
+    q[rear] = x;
+    cnt++;
+    cout &lt;&lt; x &lt;&lt; " inserted" &lt;&lt; endl;
+}
+
+void dequeue() {
+    if (cnt == 0) {
+        cout &lt;&lt; "Queue Underflow" &lt;&lt; endl;
+        return;
+    }
+    cout &lt;&lt; q[front] &lt;&lt; " deleted" &lt;&lt; endl;
+    front = (front + 1) % SIZE;
+    cnt--;
+}
+
+void display() {
+    if (cnt == 0) {
+        cout &lt;&lt; "Queue is empty" &lt;&lt; endl;
+        return;
+    }
+    cout &lt;&lt; "Queue (front to rear): ";
+    for (int i = 0; i &lt; cnt; i++)
+        cout &lt;&lt; q[(front + i) % SIZE] &lt;&lt; " ";
+    cout &lt;&lt; endl;
+}
+
+int main() {
+    int choice, x;
+    while (true) {
+        cout &lt;&lt; "\n1.Enqueue 2.Dequeue 3.Display 4.Exit" &lt;&lt; endl;
+        cout &lt;&lt; "Enter choice: ";
+        cin &gt;&gt; choice;
+        if (choice == 1) {
+            cout &lt;&lt; "Enter value: ";
+            cin &gt;&gt; x;
+            enqueue(x);
+        }
+        else if (choice == 2) dequeue();
+        else if (choice == 3) display();
+        else break;
+    }
+    return 0;
+}</code></pre></details>
+<div class="foot-row"><button type="button" class="ready" data-id="cqueue">I can write this from memory</button><span class="cx">enqueue, dequeue: O(1)</span></div>
+</section>
+<section class="card" id="c-deque">
+<h2>Deque (circular array)</h2>
+<p class="ask"><b>Lab question:</b> Write a menu-driven program to implement a deque (double-ended queue) using a circular array of size 5, with these options: 1. Insert at front 2. Insert at rear 3. Delete from front 4. Delete from rear 5. Display 6. Exit. Print a message on overflow and underflow.</p>
+<p class="test"><b>Check it with:</b> Insert 10 at rear, 20 at rear, 5 at front, display (5 10 20). Then delete from front and from rear.</p>
+<div class="heart"><p class="lbl">The heart (shorthand: print, swap, op)</p><pre class="code"><code>front = 0, rear = SIZE - 1, cnt = 0
+insertFront: front = (front - 1 + SIZE) % SIZE;  dq[front] = x;  cnt++;
+insertRear:  rear = (rear + 1) % SIZE;           dq[rear] = x;   cnt++;
+deleteFront: print dq[front];  front = (front + 1) % SIZE;        cnt--;
+deleteRear:  print dq[rear];   rear = (rear - 1 + SIZE) % SIZE;   cnt--;
+full: cnt == SIZE      empty: cnt == 0</code></pre><button type="button" class="cover">Say it or write it on paper first. Then tap to check.</button></div>
+<div class="box trap"><p class="box-t">Traps</p><ul><li>Going backwards needs <code>+ SIZE</code>: in C++ <code>-1 % 5</code> is -1, not 4.</li><li>rear starts at SIZE - 1 so the first insertRear lands at index 0.</li><li>Check full before every insert and empty before every delete.</li></ul></div>
+<details class="full"><summary>Full program, tested (06_deque.cpp)</summary><pre class="code"><code>#include &lt;iostream&gt;
+using namespace std;
+
+const int SIZE = 5;
+int dq[SIZE];
+int front = 0, rear = SIZE - 1, cnt = 0;
+
+void insertFront(int x) {
+    if (cnt == SIZE) {
+        cout &lt;&lt; "Deque Overflow" &lt;&lt; endl;
+        return;
+    }
+    front = (front - 1 + SIZE) % SIZE;
+    dq[front] = x;
+    cnt++;
+}
+
+void insertRear(int x) {
+    if (cnt == SIZE) {
+        cout &lt;&lt; "Deque Overflow" &lt;&lt; endl;
+        return;
+    }
+    rear = (rear + 1) % SIZE;
+    dq[rear] = x;
+    cnt++;
+}
+
+void deleteFront() {
+    if (cnt == 0) {
+        cout &lt;&lt; "Deque Underflow" &lt;&lt; endl;
+        return;
+    }
+    cout &lt;&lt; dq[front] &lt;&lt; " deleted" &lt;&lt; endl;
+    front = (front + 1) % SIZE;
+    cnt--;
+}
+
+void deleteRear() {
+    if (cnt == 0) {
+        cout &lt;&lt; "Deque Underflow" &lt;&lt; endl;
+        return;
+    }
+    cout &lt;&lt; dq[rear] &lt;&lt; " deleted" &lt;&lt; endl;
+    rear = (rear - 1 + SIZE) % SIZE;
+    cnt--;
+}
+
+void display() {
+    if (cnt == 0) {
+        cout &lt;&lt; "Deque is empty" &lt;&lt; endl;
+        return;
+    }
+    cout &lt;&lt; "Deque (front to rear): ";
+    for (int i = 0; i &lt; cnt; i++)
+        cout &lt;&lt; dq[(front + i) % SIZE] &lt;&lt; " ";
+    cout &lt;&lt; endl;
+}
+
+int main() {
+    int choice, x;
+    while (true) {
+        cout &lt;&lt; "\n1.Insert Front 2.Insert Rear 3.Delete Front 4.Delete Rear 5.Display 6.Exit" &lt;&lt; endl;
+        cout &lt;&lt; "Enter choice: ";
+        cin &gt;&gt; choice;
+        if (choice == 1 || choice == 2) {
+            cout &lt;&lt; "Enter value: ";
+            cin &gt;&gt; x;
+            if (choice == 1) insertFront(x);
+            else insertRear(x);
+        }
+        else if (choice == 3) deleteFront();
+        else if (choice == 4) deleteRear();
+        else if (choice == 5) display();
+        else break;
+    }
+    return 0;
+}</code></pre></details>
+<details class="vv"><summary>Viva questions (5)</summary><div class="vlist"><details><summary>What is a deque?</summary><div class="ans"><p>A double-ended queue: insertion and deletion are allowed at both the front and the rear.</p></div></details><details><summary>Types of deque?</summary><div class="ans"><p><b>Input-restricted</b>: insert only at one end, delete at both. <b>Output-restricted</b>: delete only at one end, insert at both.</p></div></details><details><summary>Can a deque work as a stack and as a queue?</summary><div class="ans"><p>Yes. Stack: insert and delete at the same end. Queue: insert at rear, delete at front.</p></div></details><details><summary>Why add SIZE before % when moving back?</summary><div class="ans"><p>To avoid a negative index. From 0, (0 - 1) is -1, but (0 - 1 + SIZE) % SIZE is SIZE - 1, the last box.</p></div></details><details><summary>Applications of a deque?</summary><div class="ans"><p>Undo and redo, palindrome checking, sliding window problems, browser history, job scheduling where jobs can be taken from either end.</p></div></details></div></details>
+<div class="foot-row"><button type="button" class="ready" data-id="deque">I can write this from memory</button><span class="cx">all four: O(1)</span></div>
+</section>
+<section class="card" id="c-nodes">
+<h2>Pointers and nodes</h2>
+<div class="heart"><p class="lbl">The heart</p><pre class="code"><code>struct Node {
+    int data;
+    Node* next;
+};
+
+Node* createNode(int x) {
+    Node* t = new Node;
+    t-&gt;data = x;
+    t-&gt;next = NULL;
+    return t;
+}
+
+walk: Node* p = head;  while (p != NULL) { ...; p = p-&gt;next; }</code></pre><button type="button" class="cover">Say it or write it on paper first. Then tap to check.</button></div>
+<div class="box trap"><p class="box-t">Traps</p><ul><li>A struct ends with <code>};</code>, brace and semicolon.</li><li>On a pointer use <code>-&gt;</code>, never <code>.</code></li><li>Before every <code>-&gt;</code> ask: can this pointer be NULL here? NULL-&gt;data crashes (segmentation fault).</li></ul></div>
+<details class="vv"><summary>Viva questions (6)</summary><div class="vlist"><details><summary>What is a pointer?</summary><div class="ans"><p>A variable that stores the memory address of another variable.</p></div></details><details><summary>What is a node?</summary><div class="ans"><p>One element of a linked structure: it holds the data and a pointer (address) to the next node.</p></div></details><details><summary>Difference between . and -&gt;?</summary><div class="ans"><p><code>.</code> is used on an object itself. <code>-&gt;</code> is used on a pointer to an object. <code>p-&gt;data</code> is the same as <code>(*p).data</code>.</p></div></details><details><summary>new vs malloc?</summary><div class="ans"><p><code>new</code> is C++: it knows the type and size by itself. <code>malloc</code> is C: you pass the size with <code>sizeof</code> and cast the result. Free with <code>delete</code> and <code>free</code> respectively.</p></div></details><details><summary>What is a memory leak?</summary><div class="ans"><p>Memory you created with new but never freed with delete, and you no longer have its address. It stays wasted until the program ends.</p></div></details><details><summary>What is a dangling pointer?</summary><div class="ans"><p>A pointer that still holds the address of memory that was already deleted. Using it is undefined behaviour.</p></div></details></div></details>
+<div class="foot-row"><button type="button" class="ready" data-id="nodes">I can write this from memory</button></div>
+</section>
+<section class="card" id="c-sll">
+<h2>Singly linked list: insert and delete</h2>
+<p class="ask"><b>Lab question:</b> Write a menu-driven program for a singly linked list with these options: 1. Insert at beginning 2. Insert at end 3. Insert at a given position 4. Delete from beginning 5. Delete from end 6. Delete a given value 7. Display 8. Exit. Handle an empty list and an invalid position.</p>
+<p class="test"><b>Check it with:</b> Insert values at the beginning, the end and position 2, display, then delete from each place and display again.</p>
+<div class="heart"><p class="lbl">The heart (shorthand: print, swap, op)</p><pre class="code"><code>begin:   t-&gt;next = head;  head = t;
+end:     if empty: head = t.  else walk: while (p-&gt;next != NULL) p = p-&gt;next;  p-&gt;next = t;
+at pos:  pos 1 = begin.  walk p to node pos - 1;  t-&gt;next = p-&gt;next;  p-&gt;next = t;
+del beg: t = head;  head = head-&gt;next;  delete t;
+del end: one node: delete head; head = NULL.
+         else while (p-&gt;next-&gt;next != NULL) p = p-&gt;next;  delete p-&gt;next;  p-&gt;next = NULL;
+del val: value in head = del beg.
+         else while (p-&gt;next != NULL &amp;&amp; p-&gt;next-&gt;data != x) p = p-&gt;next;
+         t = p-&gt;next;  p-&gt;next = t-&gt;next;  delete t;</code></pre><button type="button" class="cover">Say it or write it on paper first. Then tap to check.</button></div>
+<div class="box trap"><p class="box-t">Traps</p><ul><li>Grab first, then let go: <code>t-&gt;next = head</code> before <code>head = t</code>, or the list is lost.</li><li>Stop on last: <code>p-&gt;next != NULL</code>. Stop on second last: <code>p-&gt;next-&gt;next != NULL</code>.</li><li>Every delete checks the empty list first. Delete from end also needs the one-node case.</li></ul></div>
+<details class="full"><summary>Full program, tested (07_sll.cpp)</summary><pre class="code"><code>#include &lt;iostream&gt;
+using namespace std;
+
+struct Node {
+    int data;
+    Node* next;
+};
+
+Node* head = NULL;
+
+Node* createNode(int x) {
+    Node* t = new Node;
+    t-&gt;data = x;
+    t-&gt;next = NULL;
+    return t;
+}
+
+void insertBegin(int x) {
+    Node* t = createNode(x);
+    t-&gt;next = head;
+    head = t;
+}
+
+void insertEnd(int x) {
+    Node* t = createNode(x);
+    if (head == NULL) {
+        head = t;
+        return;
+    }
+    Node* p = head;
+    while (p-&gt;next != NULL)
+        p = p-&gt;next;
+    p-&gt;next = t;
+}
+
+void insertAtPos(int x, int pos) {
+    if (pos == 1) {
+        insertBegin(x);
+        return;
+    }
+    Node* p = head;
+    for (int i = 1; i &lt; pos - 1 &amp;&amp; p != NULL; i++)
+        p = p-&gt;next;
+    if (p == NULL) {
+        cout &lt;&lt; "Invalid position" &lt;&lt; endl;
+        return;
+    }
+    Node* t = createNode(x);
+    t-&gt;next = p-&gt;next;
+    p-&gt;next = t;
+}
+
+void deleteBegin() {
+    if (head == NULL) {
+        cout &lt;&lt; "List is empty" &lt;&lt; endl;
+        return;
+    }
+    Node* t = head;
+    head = head-&gt;next;
+    cout &lt;&lt; t-&gt;data &lt;&lt; " deleted" &lt;&lt; endl;
+    delete t;
+}
+
+void deleteEnd() {
+    if (head == NULL) {
+        cout &lt;&lt; "List is empty" &lt;&lt; endl;
+        return;
+    }
+    if (head-&gt;next == NULL) {
+        cout &lt;&lt; head-&gt;data &lt;&lt; " deleted" &lt;&lt; endl;
+        delete head;
+        head = NULL;
+        return;
+    }
+    Node* p = head;
+    while (p-&gt;next-&gt;next != NULL)
+        p = p-&gt;next;
+    cout &lt;&lt; p-&gt;next-&gt;data &lt;&lt; " deleted" &lt;&lt; endl;
+    delete p-&gt;next;
+    p-&gt;next = NULL;
+}
+
+void deleteValue(int x) {
+    if (head == NULL) {
+        cout &lt;&lt; "List is empty" &lt;&lt; endl;
+        return;
+    }
+    if (head-&gt;data == x) {
+        deleteBegin();
+        return;
+    }
+    Node* p = head;
+    while (p-&gt;next != NULL &amp;&amp; p-&gt;next-&gt;data != x)
+        p = p-&gt;next;
+    if (p-&gt;next == NULL) {
+        cout &lt;&lt; x &lt;&lt; " not found" &lt;&lt; endl;
+        return;
+    }
+    Node* t = p-&gt;next;
+    p-&gt;next = t-&gt;next;
+    delete t;
+    cout &lt;&lt; x &lt;&lt; " deleted" &lt;&lt; endl;
+}
+
+void display() {
+    if (head == NULL) {
+        cout &lt;&lt; "List is empty" &lt;&lt; endl;
+        return;
+    }
+    Node* p = head;
+    while (p != NULL) {
+        cout &lt;&lt; p-&gt;data &lt;&lt; " -&gt; ";
+        p = p-&gt;next;
+    }
+    cout &lt;&lt; "NULL" &lt;&lt; endl;
+}
+
+int main() {
+    int choice, x, pos;
+    while (true) {
+        cout &lt;&lt; "\n1.Insert Begin 2.Insert End 3.Insert at Position" &lt;&lt; endl;
+        cout &lt;&lt; "4.Delete Begin 5.Delete End 6.Delete Value 7.Display 8.Exit" &lt;&lt; endl;
+        cout &lt;&lt; "Enter choice: ";
+        cin &gt;&gt; choice;
+        if (choice == 1 || choice == 2 || choice == 3) {
+            cout &lt;&lt; "Enter value: ";
+            cin &gt;&gt; x;
+            if (choice == 1) insertBegin(x);
+            else if (choice == 2) insertEnd(x);
+            else {
+                cout &lt;&lt; "Enter position: ";
+                cin &gt;&gt; pos;
+                insertAtPos(x, pos);
+            }
+        }
+        else if (choice == 4) deleteBegin();
+        else if (choice == 5) deleteEnd();
+        else if (choice == 6) {
+            cout &lt;&lt; "Enter value to delete: ";
+            cin &gt;&gt; x;
+            deleteValue(x);
+        }
+        else if (choice == 7) display();
+        else break;
+    }
+    return 0;
+}</code></pre></details>
+<details class="vv"><summary>Viva questions (8)</summary><div class="vlist"><details><summary>What is a linked list?</summary><div class="ans"><p>A linear data structure where elements (nodes) are not stored next to each other in memory. Each node holds data and a pointer to the next node.</p></div></details><details><summary>Advantages over an array?</summary><div class="ans"><p>Size can grow and shrink while running. Insertion and deletion do not need shifting elements.</p></div></details><details><summary>Disadvantages?</summary><div class="ans"><p>No direct access by index (to reach the 50th node you walk 49 steps). Extra memory for each pointer.</p></div></details><details><summary>Time complexity of insert at beginning, at end, search?</summary><div class="ans"><p>Beginning O(1). End O(n) (O(1) if you keep a tail pointer). Search O(n).</p></div></details><details><summary>Why do we call delete?</summary><div class="ans"><p>C++ has no garbage collector. Without delete the removed node's memory is leaked.</p></div></details><details><summary>What happens if you lose head?</summary><div class="ans"><p>The whole list becomes unreachable. Nothing else knows where the first node is.</p></div></details><details><summary>How would you build a stack using a linked list?</summary><div class="ans"><p>Push = insert at beginning. Pop = delete from beginning. head works as top. Both are O(1) and it never overflows.</p></div></details><details><summary>Types of linked list?</summary><div class="ans"><p>Singly, doubly (each node also has a prev pointer), circular singly, circular doubly.</p></div></details></div></details>
+<div class="foot-row"><button type="button" class="ready" data-id="sll">I can write this from memory</button><span class="cx">insert at begin O(1). end, search, delete value O(n)</span></div>
+</section>
+<section class="card" id="c-reverse">
+<h2>Reverse a singly linked list</h2>
+<p class="ask"><b>Lab question:</b> Write a program that reads n numbers into a singly linked list, displays it, reverses the list by changing its links (not by making a new list), and displays it again.</p>
+<p class="test"><b>Check it with:</b> 10 20 30 40 should become 40 30 20 10. Try a single element too.</p>
+<div class="heart"><p class="lbl">The heart</p><pre class="code"><code>Node* prev = NULL;  Node* curr = head;  Node* nxt = NULL;
+while (curr != NULL) {
+    nxt = curr-&gt;next;      // save
+    curr-&gt;next = prev;     // flip
+    prev = curr;           // step
+    curr = nxt;            // step
+}
+head = prev;</code></pre><button type="button" class="cover">Say it or write it on paper first. Then tap to check.</button></div>
+<div class="box trap"><p class="box-t">Traps</p><ul><li>Name it <code>nxt</code>, not <code>next</code> (next is the field inside the node).</li><li>After the loop <code>head = prev</code>. curr is NULL by then.</li><li>Empty list and one node work with no special case.</li></ul></div>
+<details class="full"><summary>Full program, tested (08_reverse_sll.cpp)</summary><pre class="code"><code>#include &lt;iostream&gt;
+using namespace std;
+
+struct Node {
+    int data;
+    Node* next;
+};
+
+Node* head = NULL;
+
+void insertEnd(int x) {
+    Node* t = new Node;
+    t-&gt;data = x;
+    t-&gt;next = NULL;
+    if (head == NULL) {
+        head = t;
+        return;
+    }
+    Node* p = head;
+    while (p-&gt;next != NULL)
+        p = p-&gt;next;
+    p-&gt;next = t;
+}
+
+void display() {
+    Node* p = head;
+    while (p != NULL) {
+        cout &lt;&lt; p-&gt;data &lt;&lt; " -&gt; ";
+        p = p-&gt;next;
+    }
+    cout &lt;&lt; "NULL" &lt;&lt; endl;
+}
+
+void reverse() {
+    Node* prev = NULL;
+    Node* curr = head;
+    Node* nxt = NULL;
+    while (curr != NULL) {
+        nxt = curr-&gt;next;
+        curr-&gt;next = prev;
+        prev = curr;
+        curr = nxt;
+    }
+    head = prev;
+}
+
+int main() {
+    int n, x;
+    cout &lt;&lt; "How many elements? ";
+    cin &gt;&gt; n;
+    cout &lt;&lt; "Enter " &lt;&lt; n &lt;&lt; " elements: ";
+    for (int i = 0; i &lt; n; i++) {
+        cin &gt;&gt; x;
+        insertEnd(x);
+    }
+    cout &lt;&lt; "Original: ";
+    display();
+    reverse();
+    cout &lt;&lt; "Reversed: ";
+    display();
+    return 0;
+}</code></pre></details>
+<details class="vv"><summary>Viva questions (4)</summary><div class="vlist"><details><summary>Time and space complexity of reversal?</summary><div class="ans"><p>Time O(n): each node is visited once. Space O(1): only three extra pointers, no matter how long the list.</p></div></details><details><summary>Why three pointers?</summary><div class="ans"><p>prev to point back to, curr to flip, and nxt to remember the rest of the list before the flip breaks the link.</p></div></details><details><summary>Can it be done recursively?</summary><div class="ans"><p>Yes: reverse the rest of the list, then make the next node point back to this one. It uses O(n) stack space for the recursive calls, so the loop version is preferred.</p></div></details><details><summary>What happens with an empty list?</summary><div class="ans"><p>curr starts as NULL, the loop never runs, head = prev = NULL. Still correct.</p></div></details></div></details>
+<div class="foot-row"><button type="button" class="ready" data-id="reverse">I can write this from memory</button><span class="cx">O(n) time, O(1) space</span></div>
+</section>
+<section class="card" id="c-cll">
+<h2>Circular linked list</h2>
+<p class="ask"><b>Lab question:</b> Write a menu-driven program for a circular linked list with these options: 1. Insert at beginning 2. Insert at end 3. Delete from beginning 4. Delete from end 5. Display 6. Exit. Handle an empty list and a list with only one node.</p>
+<p class="test"><b>Check it with:</b> Insert 10 and 20 at the end and 5 at the beginning, display, then keep deleting until the list is empty.</p>
+<div class="heart"><p class="lbl">The heart (shorthand: print, swap, op)</p><pre class="code"><code>one node:    head = t;  t-&gt;next = head;
+find last:   while (p-&gt;next != head) p = p-&gt;next;
+insert end:  last-&gt;next = t;  t-&gt;next = head;
+insert beg:  t-&gt;next = head;  last-&gt;next = t;  head = t;
+del beg:     one node: delete, head = NULL.  else head = head-&gt;next;  last-&gt;next = head;
+del end:     while (p-&gt;next-&gt;next != head) p = p-&gt;next;  delete p-&gt;next;  p-&gt;next = head;
+display:     do { print p-&gt;data; p = p-&gt;next; } while (p != head);</code></pre><button type="button" class="cover">Say it or write it on paper first. Then tap to check.</button></div>
+<div class="box trap"><p class="box-t">Traps</p><ul><li>Every NULL check becomes <code>head</code>. A NULL check never ends: there is no NULL.</li><li>One node points to itself. Check it with <code>head-&gt;next == head</code>.</li><li>Display uses do-while: p starts equal to head, so a plain while would print nothing.</li></ul></div>
+<details class="full"><summary>Full program, tested (09_circular_ll.cpp)</summary><pre class="code"><code>#include &lt;iostream&gt;
+using namespace std;
+
+struct Node {
+    int data;
+    Node* next;
+};
+
+Node* head = NULL;
+
+Node* createNode(int x) {
+    Node* t = new Node;
+    t-&gt;data = x;
+    t-&gt;next = NULL;
+    return t;
+}
+
+void insertEnd(int x) {
+    Node* t = createNode(x);
+    if (head == NULL) {
+        head = t;
+        t-&gt;next = head;
+        return;
+    }
+    Node* p = head;
+    while (p-&gt;next != head)
+        p = p-&gt;next;
+    p-&gt;next = t;
+    t-&gt;next = head;
+}
+
+void insertBegin(int x) {
+    Node* t = createNode(x);
+    if (head == NULL) {
+        head = t;
+        t-&gt;next = head;
+        return;
+    }
+    Node* p = head;
+    while (p-&gt;next != head)
+        p = p-&gt;next;
+    t-&gt;next = head;
+    p-&gt;next = t;
+    head = t;
+}
+
+void deleteBegin() {
+    if (head == NULL) {
+        cout &lt;&lt; "List is empty" &lt;&lt; endl;
+        return;
+    }
+    if (head-&gt;next == head) {
+        cout &lt;&lt; head-&gt;data &lt;&lt; " deleted" &lt;&lt; endl;
+        delete head;
+        head = NULL;
+        return;
+    }
+    Node* p = head;
+    while (p-&gt;next != head)
+        p = p-&gt;next;
+    Node* t = head;
+    head = head-&gt;next;
+    p-&gt;next = head;
+    cout &lt;&lt; t-&gt;data &lt;&lt; " deleted" &lt;&lt; endl;
+    delete t;
+}
+
+void deleteEnd() {
+    if (head == NULL) {
+        cout &lt;&lt; "List is empty" &lt;&lt; endl;
+        return;
+    }
+    if (head-&gt;next == head) {
+        cout &lt;&lt; head-&gt;data &lt;&lt; " deleted" &lt;&lt; endl;
+        delete head;
+        head = NULL;
+        return;
+    }
+    Node* p = head;
+    while (p-&gt;next-&gt;next != head)
+        p = p-&gt;next;
+    cout &lt;&lt; p-&gt;next-&gt;data &lt;&lt; " deleted" &lt;&lt; endl;
+    delete p-&gt;next;
+    p-&gt;next = head;
+}
+
+void display() {
+    if (head == NULL) {
+        cout &lt;&lt; "List is empty" &lt;&lt; endl;
+        return;
+    }
+    Node* p = head;
+    do {
+        cout &lt;&lt; p-&gt;data &lt;&lt; " -&gt; ";
+        p = p-&gt;next;
+    } while (p != head);
+    cout &lt;&lt; "(back to " &lt;&lt; head-&gt;data &lt;&lt; ")" &lt;&lt; endl;
+}
+
+int main() {
+    int choice, x;
+    while (true) {
+        cout &lt;&lt; "\n1.Insert Begin 2.Insert End 3.Delete Begin 4.Delete End 5.Display 6.Exit" &lt;&lt; endl;
+        cout &lt;&lt; "Enter choice: ";
+        cin &gt;&gt; choice;
+        if (choice == 1 || choice == 2) {
+            cout &lt;&lt; "Enter value: ";
+            cin &gt;&gt; x;
+            if (choice == 1) insertBegin(x);
+            else insertEnd(x);
+        }
+        else if (choice == 3) deleteBegin();
+        else if (choice == 4) deleteEnd();
+        else if (choice == 5) display();
+        else break;
+    }
+    return 0;
+}</code></pre></details>
+<details class="vv"><summary>Viva questions (5)</summary><div class="vlist"><details><summary>What is a circular linked list?</summary><div class="ans"><p>A linked list where the last node points back to the first node instead of NULL.</p></div></details><details><summary>Advantages?</summary><div class="ans"><p>You can reach every node from any node. Useful for things that repeat in a cycle: round robin CPU scheduling, multiplayer turns, music playlist on repeat.</p></div></details><details><summary>How do you detect the last node?</summary><div class="ans"><p><code>p-&gt;next == head</code>.</p></div></details><details><summary>Why use do-while in display?</summary><div class="ans"><p>p starts at head, so a while (p != head) loop would not run at all. do-while prints the first node before checking.</p></div></details><details><summary>How to make insert at beginning O(1)?</summary><div class="ans"><p>Keep a pointer to the last node (tail) instead of head. Then head is just tail-&gt;next, and you never need to walk.</p></div></details></div></details>
+<div class="foot-row"><button type="button" class="ready" data-id="cll">I can write this from memory</button><span class="cx">insert / delete at begin: O(n) here (walk to last)</span></div>
+</section>
+<section class="card" id="c-bst">
+<h2>Binary search tree: insert, search, display</h2>
+<p class="ask"><b>Lab question:</b> Write a menu-driven program to create a binary search tree using linked representation (nodes with left and right pointers), with these options: 1. Insert 2. Search 3. Display (inorder) 4. Exit.</p>
+<p class="test"><b>Check it with:</b> Insert 50 30 70 20 40 60 80, display (it should come out sorted), search 60 (found) and 65 (not found).</p>
+<div class="heart"><p class="lbl">The heart (shorthand: print, swap, op)</p><pre class="code"><code>struct Node { int data; Node* left; Node* right; };
+insert: if (root == NULL) return createNode(x);
+        if (x &lt; root-&gt;data) root-&gt;left = insert(root-&gt;left, x);
+        else root-&gt;right = insert(root-&gt;right, x);
+        return root;
+search: while (root != NULL) { equal: found;  x &lt; data: go left;  else go right; }
+inorder: inorder(left); print data; inorder(right);</code></pre><button type="button" class="cover">Say it or write it on paper first. Then tap to check.</button></div>
+<div class="box trap"><p class="box-t">Traps</p><ul><li>insert returns the root, so call it as <code>root = insert(root, x);</code></li><li>Inorder of a BST always comes out sorted. Use it to check your tree.</li></ul></div>
+<details class="full"><summary>Full program, tested (10_bst.cpp)</summary><pre class="code"><code>#include &lt;iostream&gt;
+using namespace std;
+
+struct Node {
+    int data;
+    Node* left;
+    Node* right;
+};
+
+Node* createNode(int x) {
+    Node* t = new Node;
+    t-&gt;data = x;
+    t-&gt;left = NULL;
+    t-&gt;right = NULL;
+    return t;
+}
+
+Node* insert(Node* root, int x) {
+    if (root == NULL)
+        return createNode(x);
+    if (x &lt; root-&gt;data)
+        root-&gt;left = insert(root-&gt;left, x);
+    else
+        root-&gt;right = insert(root-&gt;right, x);
+    return root;
+}
+
+bool search(Node* root, int x) {
+    Node* p = root;
+    while (p != NULL) {
+        if (x == p-&gt;data) return true;
+        if (x &lt; p-&gt;data) p = p-&gt;left;
+        else p = p-&gt;right;
+    }
+    return false;
+}
+
+void inorder(Node* root) {
+    if (root == NULL) return;
+    inorder(root-&gt;left);
+    cout &lt;&lt; root-&gt;data &lt;&lt; " ";
+    inorder(root-&gt;right);
+}
+
+int main() {
+    Node* root = NULL;
+    int choice, x;
+    while (true) {
+        cout &lt;&lt; "\n1.Insert 2.Search 3.Display (inorder) 4.Exit" &lt;&lt; endl;
+        cout &lt;&lt; "Enter choice: ";
+        cin &gt;&gt; choice;
+        if (choice == 1) {
+            cout &lt;&lt; "Enter value: ";
+            cin &gt;&gt; x;
+            root = insert(root, x);
+        }
+        else if (choice == 2) {
+            cout &lt;&lt; "Enter value to search: ";
+            cin &gt;&gt; x;
+            if (search(root, x)) cout &lt;&lt; x &lt;&lt; " found" &lt;&lt; endl;
+            else cout &lt;&lt; x &lt;&lt; " not found" &lt;&lt; endl;
+        }
+        else if (choice == 3) {
+            inorder(root);
+            cout &lt;&lt; endl;
+        }
+        else break;
+    }
+    return 0;
+}</code></pre></details>
+<details class="vv"><summary>Viva questions (7)</summary><div class="vlist"><details><summary>What is a binary search tree?</summary><div class="ans"><p>A binary tree where, for every node, all values in the left subtree are smaller and all values in the right subtree are larger.</p></div></details><details><summary>Binary tree vs BST?</summary><div class="ans"><p>A binary tree only limits children to 2. A BST also keeps the smaller-left, bigger-right order, which makes searching fast.</p></div></details><details><summary>Time complexity of search and insert?</summary><div class="ans"><p>O(h), where h is the height. Balanced tree: O(log n). Worst case, a skewed tree (inserting 10, 20, 30, 40 in order makes a straight line): O(n).</p></div></details><details><summary>Which traversal gives sorted output?</summary><div class="ans"><p>Inorder.</p></div></details><details><summary>Where are the smallest and largest values?</summary><div class="ans"><p>Smallest: keep going left from the root. Largest: keep going right.</p></div></details><details><summary>Why is it called linked representation?</summary><div class="ans"><p>Each node is created separately and joined using left and right pointers. The other way is the array representation (used for heaps), where children of index i are at 2i + 1 and 2i + 2.</p></div></details><details><summary>How are duplicates handled?</summary><div class="ans"><p>In this program an equal value goes to the right (the <code>else</code> branch). Some versions simply ignore duplicates.</p></div></details></div></details>
+<div class="foot-row"><button type="button" class="ready" data-id="bst">I can write this from memory</button><span class="cx">O(h): O(log n) balanced, O(n) skewed</span></div>
+</section>
+<section class="card" id="c-bstdel">
+<h2>Delete from a BST</h2>
+<p class="ask"><b>Lab question:</b> Write a program that builds a binary search tree from n numbers, displays it in inorder, deletes a value entered by the user, and displays it again. Deletion must work for a leaf, a node with one child and a node with two children.</p>
+<p class="test"><b>Check it with:</b> From 50 30 70 20 40 60 80, delete 20, then 50, then a value that is not in the tree.</p>
+<div class="heart"><p class="lbl">The heart (shorthand: print, swap, op)</p><pre class="code"><code>deleteNode(root, x):
+  root == NULL: not found, return NULL
+  x &lt; data:  root-&gt;left = deleteNode(root-&gt;left, x)
+  x &gt; data:  root-&gt;right = deleteNode(root-&gt;right, x)
+  found:
+    left NULL:  t = root-&gt;right; delete root; return t
+    right NULL: t = root-&gt;left;  delete root; return t
+    two children: s = findMin(root-&gt;right);    // inorder successor
+                  root-&gt;data = s-&gt;data;
+                  root-&gt;right = deleteNode(root-&gt;right, s-&gt;data);
+  return root
+findMin: while (root-&gt;left != NULL) root = root-&gt;left;</code></pre><button type="button" class="cover">Say it or write it on paper first. Then tap to check.</button></div>
+<div class="box trap"><p class="box-t">Traps</p><ul><li>Always assign the result back: <code>root-&gt;left = deleteNode(...)</code>.</li><li>Leaf case is covered by the left NULL case (it returns right, which is NULL).</li><li>Successor = right once, then left all the way.</li></ul></div>
+<details class="full"><summary>Full program, tested (11_bst_delete.cpp)</summary><pre class="code"><code>#include &lt;iostream&gt;
+using namespace std;
+
+struct Node {
+    int data;
+    Node* left;
+    Node* right;
+};
+
+Node* createNode(int x) {
+    Node* t = new Node;
+    t-&gt;data = x;
+    t-&gt;left = NULL;
+    t-&gt;right = NULL;
+    return t;
+}
+
+Node* insert(Node* root, int x) {
+    if (root == NULL)
+        return createNode(x);
+    if (x &lt; root-&gt;data)
+        root-&gt;left = insert(root-&gt;left, x);
+    else
+        root-&gt;right = insert(root-&gt;right, x);
+    return root;
+}
+
+void inorder(Node* root) {
+    if (root == NULL) return;
+    inorder(root-&gt;left);
+    cout &lt;&lt; root-&gt;data &lt;&lt; " ";
+    inorder(root-&gt;right);
+}
+
+Node* findMin(Node* root) {
+    while (root-&gt;left != NULL)
+        root = root-&gt;left;
+    return root;
+}
+
+Node* deleteNode(Node* root, int x) {
+    if (root == NULL) {
+        cout &lt;&lt; x &lt;&lt; " not found" &lt;&lt; endl;
+        return NULL;
+    }
+    if (x &lt; root-&gt;data)
+        root-&gt;left = deleteNode(root-&gt;left, x);
+    else if (x &gt; root-&gt;data)
+        root-&gt;right = deleteNode(root-&gt;right, x);
+    else {
+        if (root-&gt;left == NULL) {
+            Node* t = root-&gt;right;
+            delete root;
+            return t;
+        }
+        if (root-&gt;right == NULL) {
+            Node* t = root-&gt;left;
+            delete root;
+            return t;
+        }
+        Node* s = findMin(root-&gt;right);
+        root-&gt;data = s-&gt;data;
+        root-&gt;right = deleteNode(root-&gt;right, s-&gt;data);
+    }
+    return root;
+}
+
+int main() {
+    Node* root = NULL;
+    int n, x;
+    cout &lt;&lt; "How many elements? ";
+    cin &gt;&gt; n;
+    cout &lt;&lt; "Enter " &lt;&lt; n &lt;&lt; " elements: ";
+    for (int i = 0; i &lt; n; i++) {
+        cin &gt;&gt; x;
+        root = insert(root, x);
+    }
+    cout &lt;&lt; "Inorder: ";
+    inorder(root);
+    cout &lt;&lt; endl;
+    cout &lt;&lt; "Enter value to delete: ";
+    cin &gt;&gt; x;
+    root = deleteNode(root, x);
+    cout &lt;&lt; "Inorder after delete: ";
+    inorder(root);
+    cout &lt;&lt; endl;
+    return 0;
+}</code></pre></details>
+<details class="vv"><summary>Viva questions (5)</summary><div class="vlist"><details><summary>What are the cases of BST deletion?</summary><div class="ans"><p>Node is a leaf, node has one child, node has two children.</p></div></details><details><summary>What is the inorder successor?</summary><div class="ans"><p>The next bigger value in the tree: the smallest node in the right subtree. It comes right after the node in inorder traversal.</p></div></details><details><summary>Can we use the predecessor instead?</summary><div class="ans"><p>Yes. The inorder predecessor is the largest value in the left subtree (left once, then right all the way). Either keeps the BST rule.</p></div></details><details><summary>Why can the successor never have a left child?</summary><div class="ans"><p>We reached it by going left as far as possible. If it had a left child we would have kept going.</p></div></details><details><summary>Time complexity of deletion?</summary><div class="ans"><p>O(h), where h is the height: O(log n) if balanced, O(n) if skewed.</p></div></details></div></details>
+<div class="foot-row"><button type="button" class="ready" data-id="bstdel">I can write this from memory</button><span class="cx">O(h)</span></div>
+</section>
+<section class="card" id="c-trav">
+<h2>Tree traversals without recursion</h2>
+<p class="ask"><b>Lab question:</b> Write a program that builds a binary search tree from n numbers and prints its inorder, preorder and postorder traversals without using recursion.</p>
+<p class="test"><b>Check it with:</b> 50 30 70 20 40 60 80 gives inorder 20 30 40 50 60 70 80, preorder 50 30 20 40 70 60 80, postorder 20 40 30 60 80 70 50.</p>
+<div class="heart"><p class="lbl">The heart (shorthand: print, swap, op)</p><pre class="code"><code>stack of Node*
+inorder:   curr = root;
+           while (curr != NULL || top != -1) {
+               while (curr != NULL) { push(curr); curr = curr-&gt;left; }
+               curr = pop();  print;  curr = curr-&gt;right;
+           }
+preorder:  push(root);  while (not empty) { p = pop(); print; push right; push left; }
+postorder: push(root);  while (not empty) { p = pop(); push p on st2; push left; push right; }
+           then pop and print everything from st2</code></pre><button type="button" class="cover">Say it or write it on paper first. Then tap to check.</button></div>
+<div class="box trap"><p class="box-t">Traps</p><ul><li>The stack holds <code>Node*</code>, not int.</li><li>Preorder pushes right before left, so left comes out first.</li><li>Postorder uses two stacks. Check: 50 30 70 20 40 60 80 gives 20 40 30 60 80 70 50.</li></ul></div>
+<details class="full"><summary>Full program, tested (12_traversals.cpp)</summary><pre class="code"><code>#include &lt;iostream&gt;
+using namespace std;
+
+struct Node {
+    int data;
+    Node* left;
+    Node* right;
+};
+
+Node* createNode(int x) {
+    Node* t = new Node;
+    t-&gt;data = x;
+    t-&gt;left = NULL;
+    t-&gt;right = NULL;
+    return t;
+}
+
+Node* insert(Node* root, int x) {
+    if (root == NULL)
+        return createNode(x);
+    if (x &lt; root-&gt;data)
+        root-&gt;left = insert(root-&gt;left, x);
+    else
+        root-&gt;right = insert(root-&gt;right, x);
+    return root;
+}
+
+Node* st[100];
+int top = -1;
+
+void push(Node* n) {
+    top++;
+    st[top] = n;
+}
+
+Node* pop() {
+    Node* n = st[top];
+    top--;
+    return n;
+}
+
+bool isEmpty() {
+    return top == -1;
+}
+
+void inorder(Node* root) {
+    Node* curr = root;
+    while (curr != NULL || !isEmpty()) {
+        while (curr != NULL) {
+            push(curr);
+            curr = curr-&gt;left;
+        }
+        curr = pop();
+        cout &lt;&lt; curr-&gt;data &lt;&lt; " ";
+        curr = curr-&gt;right;
+    }
+}
+
+void preorder(Node* root) {
+    if (root == NULL) return;
+    push(root);
+    while (!isEmpty()) {
+        Node* curr = pop();
+        cout &lt;&lt; curr-&gt;data &lt;&lt; " ";
+        if (curr-&gt;right != NULL) push(curr-&gt;right);
+        if (curr-&gt;left != NULL) push(curr-&gt;left);
+    }
+}
+
+void postorder(Node* root) {
+    if (root == NULL) return;
+    Node* st2[100];
+    int top2 = -1;
+    push(root);
+    while (!isEmpty()) {
+        Node* curr = pop();
+        top2++;
+        st2[top2] = curr;
+        if (curr-&gt;left != NULL) push(curr-&gt;left);
+        if (curr-&gt;right != NULL) push(curr-&gt;right);
+    }
+    while (top2 != -1) {
+        cout &lt;&lt; st2[top2]-&gt;data &lt;&lt; " ";
+        top2--;
+    }
+}
+
+int main() {
+    Node* root = NULL;
+    int n, x;
+    cout &lt;&lt; "How many elements? ";
+    cin &gt;&gt; n;
+    cout &lt;&lt; "Enter " &lt;&lt; n &lt;&lt; " elements: ";
+    for (int i = 0; i &lt; n; i++) {
+        cin &gt;&gt; x;
+        root = insert(root, x);
+    }
+    cout &lt;&lt; "Inorder:   ";
+    inorder(root);
+    cout &lt;&lt; endl;
+    cout &lt;&lt; "Preorder:  ";
+    preorder(root);
+    cout &lt;&lt; endl;
+    cout &lt;&lt; "Postorder: ";
+    postorder(root);
+    cout &lt;&lt; endl;
+    return 0;
+}</code></pre></details>
+<details class="vv"><summary>Viva questions (6)</summary><div class="vlist"><details><summary>Why is a stack used for non-recursive traversal?</summary><div class="ans"><p>Recursion uses the system's call stack to remember nodes to return to. Without recursion we keep those nodes in our own stack.</p></div></details><details><summary>Which traversal uses a queue?</summary><div class="ans"><p>Level order (breadth first): visit level by level, left to right. 50 30 70 20 40 60 80.</p></div></details><details><summary>Uses of each traversal?</summary><div class="ans"><p>Inorder: sorted output of a BST. Preorder: copying a tree, prefix expressions. Postorder: deleting a tree (children before parent), postfix expressions.</p></div></details><details><summary>Why push right before left in preorder?</summary><div class="ans"><p>The stack returns the last pushed first. Left must come out first, so it goes in last.</p></div></details><details><summary>Time and space complexity?</summary><div class="ans"><p>Time O(n), each node pushed and popped once. Space O(h) for the stack, where h is the height (O(n) for postorder's second stack).</p></div></details><details><summary>Can you rebuild a tree from traversals?</summary><div class="ans"><p>Yes, from inorder plus preorder, or inorder plus postorder. Preorder plus postorder alone is not enough in general.</p></div></details></div></details>
+<div class="foot-row"><button type="button" class="ready" data-id="trav">I can write this from memory</button><span class="cx">O(n) each</span></div>
+</section>
+<section class="card" id="c-bst2ll">
+<h2>Convert a BST into a linked list</h2>
+<p class="ask"><b>Lab question:</b> Write a program that builds a binary search tree from n numbers, converts it into a singly linked list in sorted order, and displays the list.</p>
+<p class="test"><b>Check it with:</b> 50 30 70 20 40 60 80 should give 20 -&gt; 30 -&gt; 40 -&gt; 50 -&gt; 60 -&gt; 70 -&gt; 80 -&gt; NULL.</p>
+<div class="heart"><p class="lbl">The heart (shorthand: print, swap, op)</p><pre class="code"><code>two structs: Node (left, right) for the tree, ListNode (next) for the list
+ListNode* head = NULL;  ListNode* tail = NULL;
+addToList(x): new ListNode t;  empty: head = tail = t;  else tail-&gt;next = t; tail = t;
+bstToList: the non-recursive inorder, but instead of print do addToList(curr-&gt;data)</code></pre><button type="button" class="cover">Say it or write it on paper first. Then tap to check.</button></div>
+<div class="box trap"><p class="box-t">Traps</p><ul><li>Inorder visits the BST in sorted order, so the list comes out sorted.</li><li>Keep a tail pointer so each add is O(1) and not a walk to the end.</li></ul></div>
+<details class="full"><summary>Full program, tested (13_bst_to_list.cpp)</summary><pre class="code"><code>#include &lt;iostream&gt;
+using namespace std;
+
+struct Node {
+    int data;
+    Node* left;
+    Node* right;
+};
+
+struct ListNode {
+    int data;
+    ListNode* next;
+};
+
+ListNode* head = NULL;
+ListNode* tail = NULL;
+
+Node* createNode(int x) {
+    Node* t = new Node;
+    t-&gt;data = x;
+    t-&gt;left = NULL;
+    t-&gt;right = NULL;
+    return t;
+}
+
+Node* insert(Node* root, int x) {
+    if (root == NULL)
+        return createNode(x);
+    if (x &lt; root-&gt;data)
+        root-&gt;left = insert(root-&gt;left, x);
+    else
+        root-&gt;right = insert(root-&gt;right, x);
+    return root;
+}
+
+void addToList(int x) {
+    ListNode* t = new ListNode;
+    t-&gt;data = x;
+    t-&gt;next = NULL;
+    if (head == NULL) {
+        head = t;
+        tail = t;
+    }
+    else {
+        tail-&gt;next = t;
+        tail = t;
+    }
+}
+
+Node* st[100];
+int top = -1;
+
+void bstToList(Node* root) {
+    Node* curr = root;
+    while (curr != NULL || top != -1) {
+        while (curr != NULL) {
+            top++;
+            st[top] = curr;
+            curr = curr-&gt;left;
+        }
+        curr = st[top];
+        top--;
+        addToList(curr-&gt;data);
+        curr = curr-&gt;right;
+    }
+}
+
+void displayList() {
+    ListNode* p = head;
+    while (p != NULL) {
+        cout &lt;&lt; p-&gt;data &lt;&lt; " -&gt; ";
+        p = p-&gt;next;
+    }
+    cout &lt;&lt; "NULL" &lt;&lt; endl;
+}
+
+int main() {
+    Node* root = NULL;
+    int n, x;
+    cout &lt;&lt; "How many elements? ";
+    cin &gt;&gt; n;
+    cout &lt;&lt; "Enter " &lt;&lt; n &lt;&lt; " elements: ";
+    for (int i = 0; i &lt; n; i++) {
+        cin &gt;&gt; x;
+        root = insert(root, x);
+    }
+    bstToList(root);
+    cout &lt;&lt; "Linked list (sorted): ";
+    displayList();
+    return 0;
+}</code></pre></details>
+<details class="vv"><summary>Viva questions (4)</summary><div class="vlist"><details><summary>Why is the resulting list sorted?</summary><div class="ans"><p>Inorder traversal of a BST always visits values in increasing order.</p></div></details><details><summary>Why keep a tail pointer?</summary><div class="ans"><p>To add at the end in O(1) instead of walking the whole list each time.</p></div></details><details><summary>Time complexity of the conversion?</summary><div class="ans"><p>O(n): each tree node is visited once and each list add is O(1).</p></div></details><details><summary>Other version: convert in place?</summary><div class="ans"><p>You can reuse the tree nodes themselves, using right as next and setting left to NULL. Same inorder idea, no new nodes.</p></div></details></div></details>
+<div class="foot-row"><button type="button" class="ready" data-id="bst2ll">I can write this from memory</button><span class="cx">O(n)</span></div>
+</section>
+<section class="card" id="c-heap">
+<h2>Heap sort using an array</h2>
+<p class="ask"><b>Lab question:</b> Write a program that reads n numbers into an array and sorts them in ascending order using heap sort. Print the sorted array.</p>
+<p class="test"><b>Check it with:</b> 4 10 3 5 1 should give 1 3 4 5 10.</p>
+<div class="heart"><p class="lbl">The heart (shorthand: print, swap, op)</p><pre class="code"><code>heapify(a, n, i):
+    largest = i;  l = 2*i + 1;  r = 2*i + 2;
+    if (l &lt; n &amp;&amp; a[l] &gt; a[largest]) largest = l;
+    if (r &lt; n &amp;&amp; a[r] &gt; a[largest]) largest = r;
+    if (largest != i) { swap(a[i], a[largest]);  heapify(a, n, largest); }
+heapSort(a, n):
+    for (i = n/2 - 1; i &gt;= 0; i--) heapify(a, n, i);              // build max heap
+    for (i = n - 1; i &gt; 0; i--) { swap(a[0], a[i]);  heapify(a, i, 0); }</code></pre><button type="button" class="cover">Say it or write it on paper first. Then tap to check.</button></div>
+<div class="box trap"><p class="box-t">Traps</p><ul><li>Children of i are <code>2*i+1</code> and <code>2*i+2</code> (index from 0).</li><li>Check <code>l &lt; n</code> before reading a[l], or you read past the heap.</li><li>After each swap, heapify with size <b>i</b>, not n: the end of the array is already sorted.</li></ul></div>
+<details class="full"><summary>Full program, tested (14_heap_sort.cpp)</summary><pre class="code"><code>#include &lt;iostream&gt;
+using namespace std;
+
+void heapify(int a[], int n, int i) {
+    int largest = i;
+    int l = 2 * i + 1;
+    int r = 2 * i + 2;
+    if (l &lt; n &amp;&amp; a[l] &gt; a[largest])
+        largest = l;
+    if (r &lt; n &amp;&amp; a[r] &gt; a[largest])
+        largest = r;
+    if (largest != i) {
+        int t = a[i];
+        a[i] = a[largest];
+        a[largest] = t;
+        heapify(a, n, largest);
+    }
+}
+
+void heapSort(int a[], int n) {
+    for (int i = n / 2 - 1; i &gt;= 0; i--)
+        heapify(a, n, i);
+    for (int i = n - 1; i &gt; 0; i--) {
+        int t = a[0];
+        a[0] = a[i];
+        a[i] = t;
+        heapify(a, i, 0);
+    }
+}
+
+int main() {
+    int a[100], n;
+    cout &lt;&lt; "How many elements? ";
+    cin &gt;&gt; n;
+    cout &lt;&lt; "Enter " &lt;&lt; n &lt;&lt; " elements: ";
+    for (int i = 0; i &lt; n; i++)
+        cin &gt;&gt; a[i];
+    heapSort(a, n);
+    cout &lt;&lt; "Sorted: ";
+    for (int i = 0; i &lt; n; i++)
+        cout &lt;&lt; a[i] &lt;&lt; " ";
+    cout &lt;&lt; endl;
+    return 0;
+}</code></pre></details>
+<details class="vv"><summary>Viva questions (7)</summary><div class="vlist"><details><summary>What is a heap?</summary><div class="ans"><p>A complete binary tree that satisfies the heap property. Max heap: every parent is greater than or equal to its children. Min heap: every parent is smaller than or equal to its children.</p></div></details><details><summary>Why is a heap stored in an array?</summary><div class="ans"><p>It is a complete tree with no gaps, so positions map exactly to indexes. Children and parent are found with formulas (2i + 1, 2i + 2, (i - 1) / 2). No pointers needed.</p></div></details><details><summary>Time complexity of heap sort?</summary><div class="ans"><p>O(n log n) in best, average and worst case. Building the heap is O(n). Each of the n removals costs O(log n) for heapify.</p></div></details><details><summary>Space complexity? Is it in-place? Is it stable?</summary><div class="ans"><p>O(1) extra space, in-place (sorts inside the same array). Not stable: equal values can change their order.</p></div></details><details><summary>Why does the build start at n / 2 - 1?</summary><div class="ans"><p>That is the last node that has a child. Every node after it is a leaf, and a leaf is already a valid heap.</p></div></details><details><summary>What would you change to sort in descending order?</summary><div class="ans"><p>Use a min heap: in heapify, look for the smallest instead of the largest (change both <code>&gt;</code> to <code>&lt;</code>).</p></div></details><details><summary>Heap sort vs quick sort?</summary><div class="ans"><p>Heap sort is always O(n log n). Quick sort is O(n log n) on average but O(n squared) in the worst case, though usually faster in practice.</p></div></details></div></details>
+<div class="foot-row"><button type="button" class="ready" data-id="heap">I can write this from memory</button><span class="cx">O(n log n) always, O(1) space</span></div>
+</section>
+<section class="card" id="c-words">
+<h2>Words and complexities</h2>
+<div class="tbl"><table>
+<tr><th>Word</th><th>Means</th></tr>
+<tr><td>LIFO / FIFO</td><td>Last In First Out (stack) / First In First Out (queue)</td></tr>
+<tr><td>Overflow / Underflow</td><td>Insert into full / delete from empty</td></tr>
+<tr><td>Deque</td><td>Double Ended Queue: add and remove at both ends</td></tr>
+<tr><td>Infix / Postfix / Prefix</td><td>A+B / AB+ / +AB</td></tr>
+<tr><td>Node, head</td><td>data + pointer(s) / pointer to the first node</td></tr>
+<tr><td>Pointer, <code>-&gt;</code>, NULL</td><td>holds an address / follow it and open a field / points nowhere</td></tr>
+<tr><td>BST</td><td>Binary Search Tree: smaller left, bigger right</td></tr>
+<tr><td>Inorder / Preorder / Postorder</td><td>L N R / N L R / L R N</td></tr>
+<tr><td>Inorder successor</td><td>smallest in the right subtree: right once, then left all the way</td></tr>
+<tr><td>Max heap</td><td>complete binary tree, every parent &ge; its children</td></tr>
+</table></div>
+<div class="tbl"><table>
+<tr><th>Operation</th><th>Time</th></tr>
+<tr><td>Stack push / pop, queue enqueue / dequeue, deque all four</td><td>O(1)</td></tr>
+<tr><td>Postfix evaluation, infix to postfix</td><td>O(n)</td></tr>
+<tr><td>Linked list insert at beginning</td><td>O(1)</td></tr>
+<tr><td>Linked list insert at end, search, delete by value</td><td>O(n)</td></tr>
+<tr><td>Reverse a linked list</td><td>O(n) time, O(1) space</td></tr>
+<tr><td>BST insert / search / delete</td><td>O(h): O(log n) balanced, O(n) skewed</td></tr>
+<tr><td>Any traversal</td><td>O(n)</td></tr>
+<tr><td>Heap sort</td><td>O(n log n) always, O(1) space</td></tr>
+</table></div>
+<p class="foot">All 14 programs were compiled with zero warnings and run with the tests shown. Good luck in the lab.</p>
+</section>
+
+</main>
+<script>
+(function () {
+  "use strict";
+  var $ = function (s, r) { return (r || document).querySelector(s); };
+  var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+  function esc(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+  var KEY = "dsalab-rev-v1";
+  var S; try { S = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { S = {}; }
+  S.ready = S.ready || {};
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+  function set(words) { var o = {}; words.split(" ").forEach(function (w) { o[w] = 1; }); return o; }
+  var CTL = set("if else while for do return break continue switch case default");          // purple
+  var STORE = set("int char void bool const struct using namespace new delete true false NULL nullptr float double long unsigned auto class public private sizeof"); // blue
+  var TYPES = set("string std Node ListNode"); // teal (type names)
+
+
+  function sp(cls, s) { return '<span class="' + cls + '">' + esc(s) + "</span>"; }
+  // blanks: true = turn [[answer]] into inputs (static code). false = plain text (the typing editor).
+  function highlight(text, blanks) {
+    var re = /(\[\[[\s\S]*?\]\])|(\/\/[^\n]*)|("(?:\\.|[^"\\\n])*"?)|('(?:\\.|[^'\\\n])?'?)|(#\s*include)(\s*)(<[^>\n]*>?)?|(\b\d+(?:\.\d+)?\b)|([A-Za-z_]\w*)|([()[\]{}])/g;
+    var out = "", last = 0, m, depth = 0;
+    while ((m = re.exec(text))) {
+      out += esc(text.slice(last, m.index));
+      if (m[1]) out += esc(m[1]);
+      else if (m[2]) out += sp("tc", m[2]);
+      else if (m[3] || m[4]) out += sp("ts", m[0]);
+      else if (m[5]) out += sp("tp", m[5]) + (m[6] || "") + (m[7] ? sp("ts", m[7]) : "");
+      else if (m[8]) out += sp("tn", m[8]);
+      else if (m[9]) {
+        var w = m[9], next = text.slice(re.lastIndex).match(/^\s*\(/);
+        if (CTL[w]) out += sp("tk2", w);
+        else if (STORE[w]) out += sp("tk", w);
+        else if (TYPES[w]) out += sp("tt", w);
+        else if (next) out += sp("tf", w);
+        else out += sp("tv", w);
+      }
+      else if (m[10]) {
+        var open = "([{".indexOf(m[10]) >= 0;
+        if (!open) depth = Math.max(0, depth - 1);
+        out += sp("b" + (depth % 3), m[10]);
+        if (open) depth++;
+      }
+      last = re.lastIndex;
+    }
+    return out + esc(text.slice(last));
+  }
+
+
+  $$("pre.code code").forEach(function (c) { c.innerHTML = highlight(c.textContent); });
+
+  var readyBtns = $$(".ready");
+  function paint() {
+    var n = 0;
+    readyBtns.forEach(function (b) {
+      var on = !!S.ready[b.dataset.id]; if (on) n++;
+      b.setAttribute("aria-pressed", on ? "true" : "false");
+      b.textContent = on ? "I can write this" : "I can write this from memory";
+      var chip = $('.chips a[data-id="' + b.dataset.id + '"]'); if (chip) chip.classList.toggle("done", on);
+    });
+    $("#stat").textContent = "Ready " + n + "/" + readyBtns.length;
+    $("#prog").style.width = (100 * n / readyBtns.length) + "%";
+    document.body.classList.toggle("quiz", !!S.quiz);
+    $("#quizBtn").setAttribute("aria-pressed", S.quiz ? "true" : "false");
+  }
+  readyBtns.forEach(function (b) {
+    b.addEventListener("click", function () { S.ready[b.dataset.id] = !S.ready[b.dataset.id]; save(); paint(); });
+  });
+  $$(".heart .cover").forEach(function (b) {
+    b.addEventListener("click", function () { b.parentNode.classList.add("shown"); });
+  });
+  $("#quizBtn").addEventListener("click", function () {
+    S.quiz = !S.quiz; save();
+    $$(".heart.shown").forEach(function (h) { h.classList.remove("shown"); });
+    paint();
+  });
+  paint();
+})();
+
+</script>
+</body>
+</html>

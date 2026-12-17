@@ -29,6 +29,8 @@ const nextConfig = {
       { source: '/aimaan/revision', destination: '/aimaan/revision.html' },
       // LPP exam study kit: one self-contained page in public/aimaan.
       { source: '/aimaan/lpp', destination: '/aimaan/lpp.html' },
+      // DSA Lab (C++ practical) revision: one self-contained page in public/aimaan.
+      { source: '/aimaan/dsalab', destination: '/aimaan/dsalab.html' },
     ];
   },
   async headers() {
