@@ -31,6 +31,8 @@ const nextConfig = {
       { source: '/aimaan/lpp', destination: '/aimaan/lpp.html' },
       // DSA Lab (C++ practical) revision: one self-contained page in public/aimaan.
       { source: '/aimaan/dsalab', destination: '/aimaan/dsalab.html' },
+      // DBMS Lab experiments 9 to 12 (MySQL), taught from zero: one self-contained page in public/aimaan.
+      { source: '/aimaan/dbms', destination: '/aimaan/dbms.html' },
     ];
   },
   async headers() {
